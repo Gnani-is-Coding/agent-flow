@@ -15,18 +15,18 @@ interface WorkflowState {
     onNodesChange: OnNodesChange<WorkflowNode>;
     onEdgesChange: OnEdgesChange;
     onConnect: OnConnect;
-    setNodes: (nodes: WorkflowNode[]) => void;
-    setEdges: (edges: Edge[]) => void;
+    setNodes: (node: WorkflowNode) => void;
+    setEdges: (edge: Edge) => void;
 }
 
 const useWorkflowStore = create<WorkflowState>((set, get) => ({
-    nodes: initialNodes,
-    edges: initialEdges,
+    nodes: [],
+    edges: [],
     onNodesChange: (changes) => set({ nodes: changes.applyTo(get().nodes) }),
     onEdgesChange: (changes) => set({ edges: changes.applyTo(get().edges) }),
     onConnect: (connection) => set({ edges: addEdge(connection, get().edges) }),
-    setNodes: (nodes) => set({ nodes }),
-    setEdges: (edges) => set({ edges }),
+    setNodes: (node) => set({ nodes: [...get().nodes, node] }),
+    setEdges: (edge) => set({ edges: [...get().edges, edge] }),
 }));
 
 export default useWorkflowStore;
