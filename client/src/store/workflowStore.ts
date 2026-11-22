@@ -6,8 +6,7 @@ import {
     type OnEdgesChange,
     type OnNodesChange,
 } from "@xyflow/react";
-import { initialEdges, initialNodes } from "@/lib/nodeCatalog/constants";
-import type { WorkflowNode } from "@/lib/nodeCatalog/types";
+import type { ConfigValue, WorkflowNode } from "@/lib/nodeCatalog/types";
 
 interface WorkflowState {
     nodes: WorkflowNode[];
@@ -17,6 +16,7 @@ interface WorkflowState {
     onConnect: OnConnect;
     setNodes: (node: WorkflowNode) => void;
     setEdges: (edge: Edge) => void;
+    updateNodeConfig: (id: string, key: string, value: ConfigValue) => void;
 }
 
 const useWorkflowStore = create<WorkflowState>((set, get) => ({
@@ -27,6 +27,12 @@ const useWorkflowStore = create<WorkflowState>((set, get) => ({
     onConnect: (connection) => set({ edges: addEdge(connection, get().edges) }),
     setNodes: (node) => set({ nodes: [...get().nodes, node] }),
     setEdges: (edge) => set({ edges: [...get().edges, edge] }),
+    updateNodeConfig: (id, key, value) =>
+        set({
+            nodes: get().nodes.map((n) =>
+                n.id === id ? { ...n, data: { ...n.data, config: { ...n.data.config, [key]: value } } } : n,
+            ),
+        }),
 }));
 
 export default useWorkflowStore;

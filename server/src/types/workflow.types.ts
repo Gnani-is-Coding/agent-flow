@@ -7,13 +7,19 @@ export const DEFAULT_PAGE_SIZE = 10
 export const SORT_FIELDS = ["name", "createdAt", "updatedAt"] as const
 export const SORT_ORDERS = ["asc", "desc"] as const
 
+export const NODE_CATEGORIES = ["trigger", "action", "ai", "logic"] as const
+
 const idSchema = z.string().trim().min(1)
 
 export const nodeSchema = z.object({
     id: idSchema,
-    type: idSchema,
+    type: z.enum(NODE_CATEGORIES),
     position: z.object({ x: z.number(), y: z.number() }),
-    data: z.record(z.string(), z.json()),
+    data: z.object({
+        kind: idSchema,
+        label: z.string().trim().min(1).max(100),
+        config: z.record(z.string(), z.union([z.string(), z.number()])),
+    }),
 })
 
 export const edgeSchema = z.object({

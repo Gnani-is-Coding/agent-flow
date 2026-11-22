@@ -14,13 +14,13 @@ export function WorkflowNodeCard({ type, data, selected }: NodeProps<WorkflowNod
 
     return (
         <div
-            className={`w-52 rounded-lg border border-l-4 border-zinc-200 bg-white px-3 py-2 text-sm shadow-sm dark:border-zinc-700 dark:bg-zinc-900 ${CATEGORY_STYLES[type]} ${selected ? "ring-2 ring-indigo-500" : ""}`}
+            className={`w-52 rounded-lg border border-l-4 border-neutral-200 bg-white px-3 py-2 text-sm shadow-sm dark:border-neutral-700 dark:bg-neutral-900 ${CATEGORY_STYLES[type]} ${selected ? "ring-2 ring-indigo-500" : ""}`}
         >
             {type !== "trigger" && <Handle type="target" position={Position.Left} />}
-            <p className="text-xs uppercase tracking-wide text-zinc-500">{type}</p>
-            <p className="font-medium text-zinc-900 dark:text-zinc-100">{data.label}</p>
+            <p className="text-xs uppercase tracking-wide text-neutral-500">{type}</p>
+            <p className="font-medium text-neutral-900 dark:text-neutral-100">{data.label}</p>
             {entry ? (
-                <p className="truncate text-xs text-zinc-500">{entry.description}</p>
+                <p className="truncate text-xs text-neutral-500">{entry.description}</p>
             ) : (
                 <p className="text-xs text-red-500">Unknown node kind: {data.kind}</p>
             )}
