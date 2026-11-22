@@ -17,6 +17,7 @@ interface WorkflowState {
     setNodes: (node: WorkflowNode) => void;
     setEdges: (edge: Edge) => void;
     updateNodeConfig: (id: string, key: string, value: ConfigValue) => void;
+    setGraph: (nodes: WorkflowNode[], edges: Edge[]) => void;
 }
 
 const useWorkflowStore = create<WorkflowState>((set, get) => ({
@@ -33,6 +34,7 @@ const useWorkflowStore = create<WorkflowState>((set, get) => ({
                 n.id === id ? { ...n, data: { ...n.data, config: { ...n.data.config, [key]: value } } } : n,
             ),
         }),
+    setGraph: (nodes, edges) => set({ nodes, edges }),
 }));
 
 export default useWorkflowStore;
