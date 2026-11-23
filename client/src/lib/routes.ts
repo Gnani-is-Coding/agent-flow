@@ -4,6 +4,7 @@ export const ROUTES = {
   register: "/register",
   dashboard: "/dashboard",
   workflows: "/workflows",
+  newWorkflow: "/workflows/new",
   executions: "/executions",
   integrations: "/integrations",
   settings: "/settings",

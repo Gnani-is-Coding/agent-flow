@@ -6,14 +6,14 @@ import { useShallow } from "zustand/shallow";
 import { nodeTypes } from "./WorkflowNodeCard";
 
 function Canvas() {
-    const { nodes, edges, onNodesChange, onEdgesChange, onConnect, setNodes } = useWorkflowStore(
+    const { nodes, edges, onNodesChange, onEdgesChange, onConnect, addNode } = useWorkflowStore(
         useShallow((s) => ({
             nodes: s.nodes,
             edges: s.edges,
             onNodesChange: s.onNodesChange,
             onEdgesChange: s.onEdgesChange,
             onConnect: s.onConnect,
-            setNodes: s.setNodes,
+            addNode: s.addNode,
         })),
     );
     const { screenToFlowPosition } = useReactFlow();
@@ -25,7 +25,7 @@ function Canvas() {
 
         const position = screenToFlowPosition({ x: e.clientX, y: e.clientY });
         const entry = NODE_CATALOG[kind];
-        setNodes({
+        addNode({
             id: crypto.randomUUID(),
             type: entry.category,
             position,

@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { AuthGuard } from "@/components/AuthGuard";
+import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/store/authStore";
 
 export default function DashboardPage() {
@@ -13,6 +15,12 @@ export default function DashboardPage() {
           <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
             Workflow metrics and recent executions will show up here once you create your first workflow.
           </p>
+          <Link
+            href={ROUTES.newWorkflow}
+            className="mt-6 inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+          >
+            New workflow
+          </Link>
         </div>
       </AppShell>
     </AuthGuard>
