@@ -45,6 +45,7 @@ export const createWorkflowSchema = workflowFields.extend({
 
 // no defaults here: a missing field must leave the stored value alone
 export const updateWorkflowSchema = workflowFields.partial().extend({
+    status: workflowFields.shape.status,
     version: z.number().int().positive(),
 })
 
