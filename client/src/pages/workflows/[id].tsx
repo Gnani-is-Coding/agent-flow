@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import Canvas from "@/components/canvas";
 import ConfigPanel from "@/components/canvas/ConfigPanel";
 import Palette from "@/components/canvas/Palette";
+import { StatusBadge } from "@/components/StatusBadge";
 import { useApi } from "@/hooks/useApi";
 import { useOnline } from "@/hooks/useOnline";
 import { ROUTES } from "@/lib/routes";
@@ -168,11 +169,7 @@ export default function WorkflowEditor() {
                     <h1 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
                         {workflow?.name ?? DEFAULT_WORKFLOW_NAME}
                     </h1>
-                    {workflow && (
-                        <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-                            {workflow.status.toLowerCase()} · v{workflow.version}
-                        </span>
-                    )}
+                    {workflow && <StatusBadge status={workflow.status} version={workflow.version} />}
                     {!isOnline && (
                         <span
                             role="status"
