@@ -9,15 +9,15 @@ import {
     nodeSchema,
     type CreateWorkflowPayload,
     type ListWorkflowsQuery,
-    type PaginatedWorkflows,
+    type Paginated,
     type UpdateWorkflowPayload,
     type WorkflowDashboard,
-} from "../types/workflow.types.js"
+} from "@agentflow/shared"
 
 const NOT_FOUND = "Workflow not found"
 const RECORD_NOT_FOUND = "P2025"
 
-async function list(userId: string, { page, limit, status, search, sort, order }: ListWorkflowsQuery): Promise<PaginatedWorkflows> {
+async function list(userId: string, { page, limit, status, search, sort, order }: ListWorkflowsQuery): Promise<Paginated<Workflow>> {
     const where: Prisma.WorkflowWhereInput = {
         userId,
         ...(status && { status }),

@@ -1,5 +1,8 @@
 import { z } from "zod"
 
+// an empty value in the env file means "not set"
+const optionalText = z.string().optional().transform((value) => value?.trim() || undefined)
+
 const envSchema = z.object({
     PORT: z.coerce.number().int().positive(),
     ENV: z.string(),
@@ -12,6 +15,13 @@ const envSchema = z.object({
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
     AUTH_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
     hostname: z.string(),
+    OPENROUTER_API_KEY: optionalText,
+    OPENROUTER_MODEL: optionalText,
+    GEMINI_API_KEY: optionalText,
+    GEMINI_MODEL: optionalText,
+    LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
+    GENERATE_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    GENERATE_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
 })
 
 const parsed = envSchema.safeParse(process.env)

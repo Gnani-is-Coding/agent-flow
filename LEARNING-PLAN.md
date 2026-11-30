@@ -213,23 +213,23 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M7 — LLMs + AI workflow generation</b></summary>
+<summary><b><s>M7 — LLMs + AI workflow generation</s></b></summary>
 
 
 **Learn**
-- [ ] What an LLM API call is: messages (system/user/assistant), tokens, temperature, cost
-- [ ] Prompt design for **structured output**: ask for JSON matching a shape, give examples
-- [ ] Never trust LLM output: parse + validate with a schema (Zod), retry or fall back on failure
-- [ ] OpenRouter (one API, many models, OpenAI-compatible format) vs Gemini SDK
-- [ ] Fallback chain pattern: provider A → provider B → rule-based
+- [x] What an LLM API call is: messages (system/user/assistant), tokens, temperature, cost
+- [x] Prompt design for **structured output**: ask for JSON matching a shape, give examples
+- [x] Never trust LLM output: parse + validate with a schema (Zod), retry or fall back on failure
+- [x] OpenRouter (one API, many models, OpenAI-compatible format) vs Gemini SDK
+- [x] Fallback chain pattern: provider A → provider B → rule-based
 
 **Build**
-- [ ] Deterministic rule-based builder FIRST (keyword match → template graph for: send email, invoice routing, Slack/Discord notify, sheet append)
-- [ ] OpenRouter generator → validate → fall back to Gemini → fall back to rules
-- [ ] `POST /api/workflows/generate`
-- [ ] `/workflows/builder`: `PromptInputPanel`, `GraphPreviewPanel`, `WorkflowCanvas`, `WorkflowToolbar`
+- [x] Deterministic rule-based builder FIRST (keyword match → template graph for: Discord notify, scheduled Discord post, webhook to HTTP request, invoice routing ending in a Discord message)
+- [x] OpenRouter generator → validate → fall back to Gemini → fall back to rules
+- [x] `POST /api/workflows/generate`
+- [x] `/workflows/builder`: `PromptInputPanel`, `GraphPreviewPanel`, `WorkflowCanvas`, `WorkflowToolbar`
 
-**Done when:** with NO API keys set, "send an email when a row is added to a sheet" still produces a valid graph. With keys, the LLM version passes the same validation.
+**Done when:** with NO API keys set, "post to Discord every morning at 9" still produces a valid graph. With keys, the LLM version passes the same validation.
 
 **Gate:** Why build the rule-based one first? What do you do if the LLM returns a node type that isn't in your catalog? Why low temperature here?
 
@@ -435,7 +435,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M4 Next.js | done |
 | M5 Workflow CRUD | done |
 | M6 Canvas | done |
-| M7 AI generation | ☐ |
+| M7 AI generation | done |
 | M8 Execution engine | ☐ |
 | M9 Agents by hand | ☐ |
 | M10 LangGraph | ☐ |
@@ -444,3 +444,6 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M13 Integrations | ☐ |
 | M14 Pages + polish | ☐ |
 | M15 Ship | ☐ |
+
+
+- add one GIF, demonstrating the working of this project in repo.

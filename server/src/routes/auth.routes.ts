@@ -3,7 +3,7 @@ import Controllers from "../controllers/index.js"
 import { auth } from "../middlewares/auth.js"
 import { validate } from "../middlewares/validate.js"
 import { credentialsLimiter } from "../middlewares/rateLimit.js"
-import { loginSchema, registerSchema } from "../types/auth.types.js"
+import { loginSchema, registerSchema } from "@agentflow/shared"
 
 const AuthRouter = Router()
 

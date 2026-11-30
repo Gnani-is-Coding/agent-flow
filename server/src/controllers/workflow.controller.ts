@@ -3,7 +3,7 @@ import { z } from "zod"
 import { Services } from "../services/index.js"
 import { HttpError } from "../helpers/errorHelpers.js"
 import { parseInput } from "../middlewares/validate.js"
-import { listQuerySchema } from "../types/workflow.types.js"
+import { listQuerySchema } from "@agentflow/shared"
 
 function userIdOf(req: Request): string {
     if (!req.user) throw new HttpError(401, "Unauthorised")
@@ -42,6 +42,12 @@ async function update(req: Request, res: Response): Promise<void> {
     res.status(200).send({ success: true, data: { workflow } })
 }
 
+async function generate(req: Request, res: Response): Promise<void> {
+    userIdOf(req)
+    const data = await Services.generation.generateWorkflow(req.body.prompt)
+    res.status(200).send({ success: true, data })
+}
+
 async function duplicate(req: Request, res: Response): Promise<void> {
     const workflow = await Services.workflow.duplicate(userIdOf(req), workflowIdOf(req))
     res.status(201).send({ success: true, data: { workflow } })
@@ -57,6 +63,7 @@ export const WorkflowController = {
     dashboard,
     getById,
     create,
+    generate,
     update,
     duplicate,
     remove,

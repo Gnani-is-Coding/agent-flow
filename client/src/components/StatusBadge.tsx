@@ -1,4 +1,4 @@
-import type { WorkflowStatus } from "@/store/workflowStore";
+import type { WorkflowStatus } from "@agentflow/shared";
 
 interface StatusBadgeProps {
   status: WorkflowStatus;

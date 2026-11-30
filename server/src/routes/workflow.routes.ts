@@ -1,8 +1,9 @@
 import { Router } from "express"
 import Controllers from "../controllers/index.js"
 import { auth } from "../middlewares/auth.js"
+import { generateLimiter } from "../middlewares/rateLimit.js"
 import { validate } from "../middlewares/validate.js"
-import { createWorkflowSchema, updateWorkflowSchema } from "../types/workflow.types.js"
+import { createWorkflowSchema, generateWorkflowSchema, updateWorkflowSchema } from "@agentflow/shared"
 
 export const WORKFLOWS_BASE_PATH = "/api/v1/workflows"
 
@@ -17,6 +18,8 @@ WorkflowRouter.get("/dashboard", WorkflowController.dashboard)
 WorkflowRouter.get("/", WorkflowController.list)
 
 WorkflowRouter.post("/", validate(createWorkflowSchema), WorkflowController.create)
+
+WorkflowRouter.post("/generate", generateLimiter, validate(generateWorkflowSchema), WorkflowController.generate)
 
 WorkflowRouter.get("/:id", WorkflowController.getById)
 
