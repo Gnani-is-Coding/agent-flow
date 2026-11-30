@@ -190,19 +190,19 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M6 — React Flow canvas</b></summary>
+<summary><b><s>M6 — React Flow canvas</s></b></summary>
 
 
 **Learn**
-- [ ] React Flow: `ReactFlow`, `useNodesState`/`useEdgesState`, `onConnect`, custom node types, animated edges
-- [ ] HTML5 drag and drop (palette → canvas), `screenToFlowPosition`
-- [ ] Controlled vs uncontrolled state; where graph state lives (Zustand `workflowStore`)
+- [x] React Flow: `ReactFlow`, `useNodesState`/`useEdgesState`, `onConnect`, custom node types, animated edges
+- [x] HTML5 drag and drop (palette → canvas), `screenToFlowPosition`
+- [x] Controlled vs uncontrolled state; where graph state lives (Zustand `workflowStore`)
 
 **Build**
-- [ ] `lib/nodeCatalog.ts` — node types grouped: triggers, actions, AI, logic. Each with its config fields (revisit `satisfies`, deferred from M0)
-- [ ] `/workflows/[id]`: palette (left), canvas (center), config panel (right)
-- [ ] Select node → edit its config → save → reload shows the same graph
-- [ ] `/dashboard` with `MetricGrid` and workflow list
+- [x] `lib/nodeCatalog.ts` — node types grouped: triggers, actions, AI, logic. Each with its config fields (revisit `satisfies`, deferred from M0)
+- [x] `/workflows/[id]`: palette (left), canvas (center), config panel (right)
+- [x] Select node → edit its config → save → reload shows the same graph
+- [x] `/dashboard` with `MetricGrid` and workflow list
 
 **Done when:** you can build a 3-node workflow by dragging, configure each node, save, refresh, and it's identical.
 
@@ -434,7 +434,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M3 Auth | done |
 | M4 Next.js | done |
 | M5 Workflow CRUD | done |
-| M6 Canvas | ☐ |
+| M6 Canvas | done |
 | M7 AI generation | ☐ |
 | M8 Execution engine | ☐ |
 | M9 Agents by hand | ☐ |
