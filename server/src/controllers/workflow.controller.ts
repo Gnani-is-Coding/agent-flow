@@ -42,6 +42,12 @@ async function update(req: Request, res: Response): Promise<void> {
     res.status(200).send({ success: true, data: { workflow } })
 }
 
+async function generate(req: Request, res: Response): Promise<void> {
+    userIdOf(req)
+    const data = await Services.generation.generateWorkflow(req.body.prompt)
+    res.status(200).send({ success: true, data })
+}
+
 async function duplicate(req: Request, res: Response): Promise<void> {
     const workflow = await Services.workflow.duplicate(userIdOf(req), workflowIdOf(req))
     res.status(201).send({ success: true, data: { workflow } })
@@ -57,6 +63,7 @@ export const WorkflowController = {
     dashboard,
     getById,
     create,
+    generate,
     update,
     duplicate,
     remove,

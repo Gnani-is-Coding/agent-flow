@@ -1,24 +1,13 @@
-import {
-    NODE_CATALOG,
-    type CatalogEntry,
-    type ConfigValue,
-    type GeneratedGraph,
-    type NodeKind,
-    type WorkflowEdge,
-    type WorkflowNode,
-} from "@agentflow/shared"
+import type { GeneratedGraph, NodeKind } from "@agentflow/shared"
+import { toGraph, type DraftNode, type Graph } from "./graph.js"
 
-interface Step {
-    kind: NodeKind
-    config?: Record<string, ConfigValue>
-}
+type Step = Omit<DraftNode, "id">
 
 interface ActionRule {
     pattern: RegExp
     kind: NodeKind
 }
 
-const NODE_SPACING_X = 260
 const DEFAULT_HOUR = 9
 const LAST_HOUR = 23
 
@@ -47,26 +36,10 @@ const INVOICE_STEPS: readonly Step[] = [
 
 const nodeId = (index: number): string => `node-${index + 1}`
 
-function defaultConfig(entry: CatalogEntry): Record<string, ConfigValue> {
-    return Object.fromEntries(entry.fields.flatMap(({ key, defaultValue }) => (defaultValue === undefined ? [] : [[key, defaultValue]])))
-}
-
-function chain(steps: readonly Step[]): Pick<GeneratedGraph, "nodes" | "edges"> {
-    const nodes = steps.map(({ kind, config }, index): WorkflowNode => {
-        const entry: CatalogEntry = NODE_CATALOG[kind]
-        return {
-            id: nodeId(index),
-            type: entry.category,
-            position: { x: index * NODE_SPACING_X, y: 0 },
-            data: { kind, label: entry.label, config: { ...defaultConfig(entry), ...config } },
-        }
-    })
-    const edges = nodes.slice(1).map((node, index): WorkflowEdge => ({
-        id: `${nodeId(index)}-${node.id}`,
-        source: nodeId(index),
-        target: node.id,
-    }))
-    return { nodes, edges }
+function chain(steps: readonly Step[]): Graph {
+    const nodes = steps.map((step, index): DraftNode => ({ ...step, id: nodeId(index) }))
+    const edges = nodes.slice(1).map((node, index) => ({ source: nodeId(index), target: node.id }))
+    return toGraph(nodes, edges)
 }
 
 function cronFor(text: string): string {

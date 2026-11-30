@@ -76,3 +76,11 @@ export interface GeneratedGraph {
     edges: WorkflowEdge[]
     source: GenerationSource
 }
+
+export const MAX_PROMPT_LENGTH = 1000
+
+export const generateWorkflowSchema = z.object({
+    prompt: z.string().trim().min(3).max(MAX_PROMPT_LENGTH),
+})
+
+export type GenerateWorkflowPayload = z.infer<typeof generateWorkflowSchema>
