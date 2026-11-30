@@ -39,14 +39,17 @@ async function getById(userId: string, id: string): Promise<Workflow> {
 }
 
 async function create(userId: string, body: CreateWorkflowPayload): Promise<Workflow> {
-    validateGraph(body.nodes, body.edges)
+    if (body.status === "ACTIVE") {
+        validateGraph(body.nodes, body.edges)
+    }
+
     return prisma.workflow.create({ data: { ...body, userId } })
 }
 
 async function update(userId: string, id: string, { version, ...changes }: UpdateWorkflowPayload): Promise<Workflow> {
     const current = await getById(userId, id)
 
-    if (changes.nodes || changes.edges) {
+    if (changes.status === "ACTIVE") {
         validateGraph(
             changes.nodes ?? z.array(nodeSchema).parse(current.nodes),
             changes.edges ?? z.array(edgeSchema).parse(current.edges),

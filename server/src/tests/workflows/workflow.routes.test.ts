@@ -52,7 +52,7 @@ describe("ownership", () => {
 
         const responses = await Promise.all([
             request(app).get(url(`/${id}`)).set("Cookie", cookieB),
-            request(app).put(url(`/${id}`)).set("Cookie", cookieB).send({ version, name: "hijacked" }),
+            request(app).put(url(`/${id}`)).set("Cookie", cookieB).send({ version, status: "DRAFT", name: "hijacked" }),
             request(app).post(url(`/${id}/duplicate`)).set("Cookie", cookieB),
             request(app).delete(url(`/${id}`)).set("Cookie", cookieB),
         ])
@@ -80,14 +80,14 @@ describe("ownership", () => {
 describe("graph validation", () => {
     it("rejects a workflow with a cycle on create", async () => {
         const res = await request(app).post(url()).set("Cookie", cookieA)
-            .send({ ...body, edges: [edge("A", "B"), edge("B", "A")] })
+            .send({ ...body, status: "ACTIVE", edges: [edge("A", "B"), edge("B", "A")] })
         expect(res.status).toBe(400)
     })
 
     it("rejects an update that adds a cycle", async () => {
         const { id, version } = await createAs(cookieA)
         const res = await request(app).put(url(`/${id}`)).set("Cookie", cookieA)
-            .send({ version, edges: [edge("A", "B"), edge("B", "A")] })
+            .send({ version, status: "ACTIVE", edges: [edge("A", "B"), edge("B", "A")] })
         expect(res.status).toBe(400)
     })
 })
@@ -97,7 +97,7 @@ describe("versioning", () => {
         const { id, version } = await createAs(cookieA)
 
         const responses = await Promise.all([1, 2, 3, 4, 5].map((i) =>
-            request(app).put(url(`/${id}`)).set("Cookie", cookieA).send({ version, name: `tab ${i}` })))
+            request(app).put(url(`/${id}`)).set("Cookie", cookieA).send({ version, status: "DRAFT", name: `tab ${i}` })))
 
         const statuses = responses.map((r) => r.status).sort()
         expect(statuses).toEqual([200, 409, 409, 409, 409])
