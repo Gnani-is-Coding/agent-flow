@@ -1,4 +1,4 @@
-import { isNodeKind, NODE_CATALOG } from "@/lib/nodeCatalog/catalog";
+import { isNodeKind, NODE_CATALOG } from "@agentflow/shared";
 import useWorkflowStore from "@/store/workflowStore";
 import { Background, Controls, ReactFlow, useReactFlow } from "@xyflow/react";
 import type { DragEvent } from "react";

@@ -1,10 +1,4 @@
-import type { WorkflowStatus } from "@/store/workflowStore";
-
-export interface WorkflowDashboard {
-  total: number;
-  byStatus: Record<WorkflowStatus, number>;
-  executions: { total: number; successRate: number };
-}
+import type { WorkflowDashboard } from "@agentflow/shared";
 
 interface MetricGridProps {
   dashboard: WorkflowDashboard;

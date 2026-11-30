@@ -6,7 +6,12 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "dev": "bun run --filter '*' dev"
+    "dev": "bun run --filter '*' dev",
+    "postinstall": "bun run --filter @agentflow/shared build"
   },
-  "workspaces": ["server", "client"]
+  "workspaces": [
+    "server",
+    "client",
+    "packages/*"
+  ]
 }

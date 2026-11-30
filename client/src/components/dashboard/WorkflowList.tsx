@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ROUTES } from "@/lib/routes";
-import type { WorkflowMeta } from "@/store/workflowStore";
+import type { WorkflowMeta } from "@agentflow/shared";
 
 interface WorkflowListProps {
   workflows: WorkflowMeta[];

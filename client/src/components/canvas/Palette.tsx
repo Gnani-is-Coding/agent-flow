@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, CATEGORY_ORDER, NODE_CATALOG, type NodeKind } from "@/lib/nodeCatalog/catalog";
+import { CATEGORY_LABELS, CATEGORY_ORDER, NODE_CATALOG, type NodeKind } from "@agentflow/shared";
 import { DragEvent } from "react";
 
 const catalogKinds = Object.keys(NODE_CATALOG) as NodeKind[];

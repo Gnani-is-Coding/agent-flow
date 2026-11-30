@@ -4,7 +4,7 @@ import { FormError } from "@/components/FormError";
 import { TextField } from "@/components/TextField";
 import { useAuthForm } from "@/hooks/useAuthForm";
 import { ROUTES } from "@/lib/routes";
-import { registerSchema, type RegisterInput } from "@/lib/schemas";
+import { registerSchema, type RegisterInput } from "@agentflow/shared";
 
 const INITIAL: RegisterInput = { name: "", email: "", password: "" };
 

@@ -9,6 +9,7 @@
       "name": "client",
       "version": "0.1.0",
       "dependencies": {
+        "@agentflow/shared": "workspace:*",
         "@xyflow/react": "^13.0.1",
         "axios": "^1.20.0",
         "next": "16.4.6",
@@ -28,10 +29,21 @@
         "typescript": "^5",
       },
     },
+    "packages/shared": {
+      "name": "@agentflow/shared",
+      "version": "1.0.0",
+      "dependencies": {
+        "zod": "^4.6.5",
+      },
+      "devDependencies": {
+        "typescript": "^5",
+      },
+    },
     "server": {
       "name": "agentflow-server",
       "version": "1.0.0",
       "dependencies": {
+        "@agentflow/shared": "workspace:*",
         "@prisma/adapter-pg": "7.10.0",
         "@prisma/client": "7.10.0",
         "bcryptjs": "^3.0.3",
@@ -67,6 +79,8 @@
     },
   },
   "packages": {
+    "@agentflow/shared": ["@agentflow/shared@workspace:packages/shared"],
+
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],

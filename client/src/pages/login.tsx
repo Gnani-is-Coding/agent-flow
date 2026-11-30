@@ -4,7 +4,7 @@ import { FormError } from "@/components/FormError";
 import { TextField } from "@/components/TextField";
 import { useAuthForm } from "@/hooks/useAuthForm";
 import { ROUTES } from "@/lib/routes";
-import { loginSchema, type LoginInput } from "@/lib/schemas";
+import { loginSchema, type LoginInput } from "@agentflow/shared";
 import { Router, useRouter } from "next/router";
 import { useEffect } from "react";
 

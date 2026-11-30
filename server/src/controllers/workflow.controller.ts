@@ -3,7 +3,7 @@ import { z } from "zod"
 import { Services } from "../services/index.js"
 import { HttpError } from "../helpers/errorHelpers.js"
 import { parseInput } from "../middlewares/validate.js"
-import { listQuerySchema } from "../types/workflow.types.js"
+import { listQuerySchema } from "@agentflow/shared"
 
 function userIdOf(req: Request): string {
     if (!req.user) throw new HttpError(401, "Unauthorised")

@@ -1,3 +1,4 @@
+import { MAX_WORKFLOW_NAME_LENGTH, type ApiSuccess, type WorkflowRecord } from "@agentflow/shared";
 import { ReactFlowProvider, type Edge } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import Link from "next/link";
@@ -10,21 +11,18 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { useApi } from "@/hooks/useApi";
 import { useOnline } from "@/hooks/useOnline";
 import { ROUTES } from "@/lib/routes";
-import useWorkflowStore, { DEFAULT_WORKFLOW_NAME, type WorkflowRecord } from "@/store/workflowStore";
+import useWorkflowStore, { DEFAULT_WORKFLOW_NAME } from "@/store/workflowStore";
 import { useShallow } from "zustand/shallow";
-import type { WorkflowNode } from "@/lib/nodeCatalog/types";
+import type { CanvasNode } from "@/lib/nodeCatalog/types";
 import debounce from "@/utils/debounce";
 
 const NEW_WORKFLOW_ID = "new";
-const MAX_NAME_LENGTH = 100;
 const WORKFLOWS_API = "/workflows";
 const AUTOSAVE_DELAY_MS = 1500;
 
-interface WorkflowResponse {
-    data: { workflow: WorkflowRecord };
-}
+type WorkflowResponse = ApiSuccess<{ workflow: WorkflowRecord }>;
 
-const graphKey = (nodes: WorkflowNode[], edges: Edge[]): string => JSON.stringify([
+const graphKey = (nodes: CanvasNode[], edges: Edge[]): string => JSON.stringify([
     nodes.map(({ id, position, data }) => [id, position, data]),
     edges.map(({ id, source, target }) => [id, source, target]),
 ]);
@@ -184,7 +182,7 @@ export default function WorkflowEditor() {
                     <input
                         aria-label="Workflow name"
                         value={name}
-                        maxLength={MAX_NAME_LENGTH}
+                        maxLength={MAX_WORKFLOW_NAME_LENGTH}
                         disabled={!isNew && !workflow}
                         onChange={(e) => setName(e.target.value)}
                         onBlur={() => setName(name.trim() || workflow?.name || DEFAULT_WORKFLOW_NAME)}

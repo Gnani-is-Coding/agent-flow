@@ -1,5 +1,4 @@
-import { CATEGORY_LABELS, getCatalogEntry } from "@/lib/nodeCatalog/catalog";
-import type { ConfigField, ConfigValue } from "@/lib/nodeCatalog/types";
+import { CATEGORY_LABELS, getCatalogEntry, type ConfigField, type ConfigValue } from "@agentflow/shared";
 import useWorkflowStore from "@/store/workflowStore";
 
 const INPUT_CLASS =

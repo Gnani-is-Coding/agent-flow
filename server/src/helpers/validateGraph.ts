@@ -1,5 +1,5 @@
 import { HttpError } from "./errorHelpers.js"
-import type { WorkflowEdge, WorkflowNode } from "../types/workflow.types.js"
+import type { WorkflowEdge, WorkflowNode } from "@agentflow/shared"
 
 export const TRIGGER_TYPE = "trigger"
 

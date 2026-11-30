@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { nodeSchema } from "../../types/workflow.types.js"
+import { nodeSchema } from "@agentflow/shared"
 import { node } from "./graphFixtures.js"
 
 describe("nodeSchema", () => {
@@ -10,6 +10,16 @@ describe("nodeSchema", () => {
 
     it("rejects a type outside the node categories", () => {
         expect(nodeSchema.safeParse({ ...node("A"), type: "banana" }).success).toBe(false)
+    })
+
+    it("rejects a kind that is not in the catalog", () => {
+        const bad = { ...node("A"), data: { ...node("A").data, kind: "sendFax" } }
+        expect(nodeSchema.safeParse(bad).success).toBe(false)
+    })
+
+    it("rejects a type that does not match the category of its kind", () => {
+        const bad = { ...node("A", "trigger"), data: node("A", "action").data }
+        expect(nodeSchema.safeParse(bad).success).toBe(false)
     })
 
     it("rejects data without kind, label and config", () => {

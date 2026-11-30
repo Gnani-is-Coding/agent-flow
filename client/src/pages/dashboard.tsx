@@ -1,28 +1,20 @@
+import type { ApiSuccess, Paginated, WorkflowDashboard, WorkflowMeta } from "@agentflow/shared";
 import Link from "next/link";
 import { useCallback, useEffect } from "react";
 import { AppShell } from "@/components/AppShell";
 import { AuthGuard } from "@/components/AuthGuard";
 import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
-import { MetricGrid, type WorkflowDashboard } from "@/components/dashboard/MetricGrid";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
 import { WorkflowList } from "@/components/dashboard/WorkflowList";
 import { useApi } from "@/hooks/useApi";
 import { ROUTES } from "@/lib/routes";
-import type { WorkflowMeta } from "@/store/workflowStore";
 
 const RECENT_LIMIT = 5;
 
-interface DashboardResponse {
-  data: WorkflowDashboard;
-}
-
-interface RecentResponse {
-  data: { items: WorkflowMeta[] };
-}
-
 function DashboardContent() {
-  const { data: metrics, error: metricsError, request: loadMetrics } = useApi<DashboardResponse>("/workflows/dashboard", "get");
-  const { data: recent, error: recentError, request: loadRecent } = useApi<RecentResponse>(
+  const { data: metrics, error: metricsError, request: loadMetrics } = useApi<ApiSuccess<WorkflowDashboard>>("/workflows/dashboard", "get");
+  const { data: recent, error: recentError, request: loadRecent } = useApi<ApiSuccess<Paginated<WorkflowMeta>>>(
     `/workflows?limit=${RECENT_LIMIT}`,
     "get",
   );

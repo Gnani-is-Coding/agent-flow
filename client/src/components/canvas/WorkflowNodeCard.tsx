@@ -1,6 +1,6 @@
 import { Handle, Position, type NodeProps, type NodeTypes } from "@xyflow/react";
-import { getCatalogEntry } from "@/lib/nodeCatalog/catalog";
-import type { NodeCategory, WorkflowNode } from "@/lib/nodeCatalog/types";
+import { getCatalogEntry, type NodeCategory } from "@agentflow/shared";
+import type { CanvasNode } from "@/lib/nodeCatalog/types";
 
 const CATEGORY_STYLES: Record<NodeCategory, string> = {
     trigger: "border-l-emerald-500",
@@ -9,7 +9,7 @@ const CATEGORY_STYLES: Record<NodeCategory, string> = {
     logic: "border-l-amber-500",
 };
 
-export function WorkflowNodeCard({ type, data, selected }: NodeProps<WorkflowNode>) {
+export function WorkflowNodeCard({ type, data, selected }: NodeProps<CanvasNode>) {
     const entry = getCatalogEntry(data.kind);
 
     return (

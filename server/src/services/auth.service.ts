@@ -3,7 +3,8 @@ import { prisma } from "../config/db.js"
 import { HttpError } from "../helpers/errorHelpers.js"
 import { signToken, verifyToken } from "../helpers/tokens.js"
 import { Prisma } from "../generated/prisma/client.js"
-import type { AuthResult, AuthTokens, AuthUser, LoginPayload, PublicUser, RegisterPayload } from "../types/auth.types.js"
+import type { LoginPayload, RegisterPayload } from "@agentflow/shared"
+import type { AuthResult, AuthTokens, AuthUser, PublicUser } from "../types/auth.types.js"
 
 const BCRYPT_COST = 12
 const UNIQUE_VIOLATION = "P2002"

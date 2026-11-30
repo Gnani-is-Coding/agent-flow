@@ -2,7 +2,7 @@ import { Router } from "express"
 import Controllers from "../controllers/index.js"
 import { auth } from "../middlewares/auth.js"
 import { validate } from "../middlewares/validate.js"
-import { createWorkflowSchema, updateWorkflowSchema } from "../types/workflow.types.js"
+import { createWorkflowSchema, updateWorkflowSchema } from "@agentflow/shared"
 
 export const WORKFLOWS_BASE_PATH = "/api/v1/workflows"
 

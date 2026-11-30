@@ -1,7 +1,7 @@
 import type { Edge } from "@xyflow/react";
-import type { WorkflowNode } from "./types";
+import type { CanvasNode } from "./types";
 
-export const initialNodes: WorkflowNode[] = [
+export const initialNodes: CanvasNode[] = [
     {
         id: "n1",
         type: "trigger",

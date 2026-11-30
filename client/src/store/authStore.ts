@@ -1,14 +1,6 @@
 import { create } from "zustand";
+import type { User } from "@agentflow/shared";
 import { persist } from "zustand/middleware";
-
-export type Role = "ADMIN" | "OPERATOR";
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-}
 
 interface AuthState {
   user: User | null;

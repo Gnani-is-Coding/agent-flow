@@ -1,4 +1,27 @@
-import type { CatalogEntry, NodeCategory } from "./types";
+// trigger must stay "trigger": graph validation counts nodes of that type
+export const NODE_CATEGORIES = ["trigger", "action", "ai", "logic"] as const
+export type NodeCategory = (typeof NODE_CATEGORIES)[number]
+
+export type FieldType = "text" | "textarea" | "number" | "url" | "select"
+
+export type ConfigValue = string | number
+
+export interface ConfigField {
+    key: string
+    label: string
+    type: FieldType
+    required?: boolean
+    placeholder?: string
+    options?: readonly string[]
+    defaultValue?: ConfigValue
+}
+
+export interface CatalogEntry {
+    category: NodeCategory
+    label: string
+    description: string
+    fields: readonly ConfigField[]
+}
 
 export const NODE_CATALOG = {
     manualTrigger: {
@@ -59,23 +82,25 @@ export const NODE_CATALOG = {
         description: "Wait before the next step",
         fields: [{ key: "seconds", label: "Seconds", type: "number", required: true, defaultValue: 5 }],
     },
-} as const satisfies Record<string, CatalogEntry>;
+} as const satisfies Record<string, CatalogEntry>
 
-export type NodeKind = keyof typeof NODE_CATALOG;
+export type NodeKind = keyof typeof NODE_CATALOG
 
-export const CATEGORY_ORDER: readonly NodeCategory[] = ["trigger", "action", "ai", "logic"];
+export const NODE_KINDS = Object.keys(NODE_CATALOG) as [NodeKind, ...NodeKind[]]
+
+export const CATEGORY_ORDER: readonly NodeCategory[] = NODE_CATEGORIES
 
 export const CATEGORY_LABELS: Record<NodeCategory, string> = {
     trigger: "Triggers",
     action: "Actions",
     ai: "AI",
     logic: "Logic",
-};
+}
 
 export function isNodeKind(kind: string): kind is NodeKind {
-    return kind in NODE_CATALOG;
+    return Object.hasOwn(NODE_CATALOG, kind)
 }
 
 export function getCatalogEntry(kind: string): CatalogEntry | undefined {
-    return isNodeKind(kind) ? NODE_CATALOG[kind] : undefined;
+    return isNodeKind(kind) ? NODE_CATALOG[kind] : undefined
 }

@@ -6,25 +6,8 @@ import {
     type OnEdgesChange,
     type OnNodesChange,
 } from "@xyflow/react";
-import type { ConfigValue, WorkflowNode } from "@/lib/nodeCatalog/types";
-
-export type WorkflowStatus = "DRAFT" | "ACTIVE" | "PAUSED" | "ARCHIVED";
-
-export interface WorkflowMeta {
-    id: string;
-    name: string;
-    description: string | null;
-    status: WorkflowStatus;
-    version: number;
-    tags: string[];
-    createdAt: string;
-    updatedAt: string;
-}
-
-export interface WorkflowRecord extends WorkflowMeta {
-    nodes: WorkflowNode[];
-    edges: Edge[];
-}
+import type { ConfigValue, WorkflowMeta, WorkflowRecord } from "@agentflow/shared";
+import type { CanvasNode } from "@/lib/nodeCatalog/types";
 
 interface WorkflowState {
     // graph lives in nodes/edges, not here: React Flow edits those arrays directly
@@ -32,12 +15,12 @@ interface WorkflowState {
     // editable title, kept apart from workflow.name so a save response can't overwrite what is being typed
     name: string;
     setName: (name: string) => void;
-    nodes: WorkflowNode[];
+    nodes: CanvasNode[];
     edges: Edge[];
-    onNodesChange: OnNodesChange<WorkflowNode>;
+    onNodesChange: OnNodesChange<CanvasNode>;
     onEdgesChange: OnEdgesChange;
     onConnect: OnConnect;
-    addNode: (node: WorkflowNode) => void;
+    addNode: (node: CanvasNode) => void;
     updateNodeConfig: (id: string, key: string, value: ConfigValue) => void;
     loadWorkflow: (record: WorkflowRecord) => void;
     setWorkflowMeta: (record: WorkflowRecord) => void;
