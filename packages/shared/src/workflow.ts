@@ -67,3 +67,12 @@ export type WorkflowEdge = z.infer<typeof edgeSchema>
 export type CreateWorkflowPayload = z.infer<typeof createWorkflowSchema>
 export type UpdateWorkflowPayload = z.infer<typeof updateWorkflowSchema>
 export type ListWorkflowsQuery = z.infer<typeof listQuerySchema>
+
+export const GENERATION_SOURCES = ["rules", "openrouter", "gemini"] as const
+export type GenerationSource = (typeof GENERATION_SOURCES)[number]
+
+export interface GeneratedGraph {
+    nodes: WorkflowNode[]
+    edges: WorkflowEdge[]
+    source: GenerationSource
+}
