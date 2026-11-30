@@ -52,12 +52,20 @@ function DashboardContent() {
       <section className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">Recent workflows</h2>
-          <Link
-            href={ROUTES.newWorkflow}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
-          >
-            New workflow
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href={ROUTES.builder}
+              className="rounded-lg border border-indigo-600 px-4 py-2 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 dark:border-indigo-400 dark:text-indigo-400 dark:hover:bg-indigo-950"
+            >
+              Generate with AI
+            </Link>
+            <Link
+              href={ROUTES.newWorkflow}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+            >
+              New workflow
+            </Link>
+          </div>
         </div>
         <WorkflowList workflows={recent.data.items} />
       </section>
