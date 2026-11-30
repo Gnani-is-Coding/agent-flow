@@ -29,6 +29,9 @@ export interface WorkflowRecord extends WorkflowMeta {
 interface WorkflowState {
     // graph lives in nodes/edges, not here: React Flow edits those arrays directly
     workflow: WorkflowMeta | null;
+    // editable title, kept apart from workflow.name so a save response can't overwrite what is being typed
+    name: string;
+    setName: (name: string) => void;
     nodes: WorkflowNode[];
     edges: Edge[];
     onNodesChange: OnNodesChange<WorkflowNode>;
@@ -43,8 +46,12 @@ interface WorkflowState {
 
 const toMeta = ({ nodes: _nodes, edges: _edges, ...meta }: WorkflowRecord): WorkflowMeta => meta;
 
+export const DEFAULT_WORKFLOW_NAME = "Untitled workflow";
+
 const useWorkflowStore = create<WorkflowState>((set, get) => ({
     workflow: null,
+    name: DEFAULT_WORKFLOW_NAME,
+    setName: (name) => set({ name }),
     nodes: [],
     edges: [],
     onNodesChange: (changes) => {
@@ -70,9 +77,9 @@ const useWorkflowStore = create<WorkflowState>((set, get) => ({
             ),
         })
     },
-    loadWorkflow: (record) => set({ workflow: toMeta(record), nodes: record.nodes, edges: record.edges }),
+    loadWorkflow: (record) => set({ workflow: toMeta(record), name: record.name, nodes: record.nodes, edges: record.edges }),
     setWorkflowMeta: (record) => set({ workflow: toMeta(record) }),
-    resetWorkflow: () => set({ workflow: null, nodes: [], edges: [] })
+    resetWorkflow: () => set({ workflow: null, name: DEFAULT_WORKFLOW_NAME, nodes: [], edges: [] })
 
 }));
 

@@ -10,13 +10,13 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { useApi } from "@/hooks/useApi";
 import { useOnline } from "@/hooks/useOnline";
 import { ROUTES } from "@/lib/routes";
-import useWorkflowStore, { type WorkflowRecord } from "@/store/workflowStore";
+import useWorkflowStore, { DEFAULT_WORKFLOW_NAME, type WorkflowRecord } from "@/store/workflowStore";
 import { useShallow } from "zustand/shallow";
 import type { WorkflowNode } from "@/lib/nodeCatalog/types";
 import debounce from "@/utils/debounce";
 
 const NEW_WORKFLOW_ID = "new";
-const DEFAULT_WORKFLOW_NAME = "Untitled workflow";
+const MAX_NAME_LENGTH = 100;
 const WORKFLOWS_API = "/workflows";
 const AUTOSAVE_DELAY_MS = 1500;
 
@@ -33,8 +33,10 @@ export default function WorkflowEditor() {
     const router = useRouter();
     const routeId = typeof router.query.id === "string" ? router.query.id : undefined;
 
-    const { workflow, loadWorkflow, setWorkflowMeta, resetWorkflow } = useWorkflowStore(useShallow(s => ({
+    const { workflow, name, setName, loadWorkflow, setWorkflowMeta, resetWorkflow } = useWorkflowStore(useShallow(s => ({
         workflow: s.workflow,
+        name: s.name,
+        setName: s.setName,
         loadWorkflow: s.loadWorkflow,
         setWorkflowMeta: s.setWorkflowMeta,
         resetWorkflow: s.resetWorkflow,
@@ -54,10 +56,16 @@ export default function WorkflowEditor() {
 
 
     const putGraph = async (): Promise<boolean> => {
-        const { workflow: current, nodes, edges } = useWorkflowStore.getState();
+        const { workflow: current, name: title, nodes, edges } = useWorkflowStore.getState();
         if (!current) return false;
 
-        const res = await updateWorkflow({ nodes, edges, version: current.version, status: current.status });
+        const res = await updateWorkflow({
+            name: title.trim() || current.name,
+            nodes,
+            edges,
+            version: current.version,
+            status: current.status,
+        });
         if (res) setWorkflowMeta(res.data.workflow);
         return res !== null;
     };
@@ -75,19 +83,36 @@ export default function WorkflowEditor() {
         if (await adoptServerVersion()) await putGraph();
     };
 
+    const isMounted = useRef(true);
+
+    const handleSave = async (): Promise<void> => {
+        const { workflow: current, name: title, nodes, edges } = useWorkflowStore.getState();
+        if (current) return handleUpdateWorkflow();
+        if (!isNew) return;
+
+        const res = await createWorkflow({ name: title.trim() || DEFAULT_WORKFLOW_NAME, trigger: {}, nodes, edges });
+        if (!res) return;
+        setWorkflowMeta(res.data.workflow);
+        // a save flushed while leaving must not pull the user back into the editor
+        if (isMounted.current) await router.replace(`${ROUTES.workflows}/${res.data.workflow.id}`, undefined, { shallow: true });
+    };
+
     const autosave = useEffectEvent((retryLater: () => void): void => {
-        if (isUpdating || isFetching) {
+        if (isSaving || isFetching) {
             retryLater();
             return;
         }
-        void handleUpdateWorkflow();
+        if (!useWorkflowStore.getState().name.trim()) return;
+        void handleSave();
     });
 
     const syncOnReconnect = useEffectEvent(async (): Promise<void> => {
-        if (!workflow || isUpdating || isFetching) return;
+        if (!workflow || isSaving || isFetching) return;
         const server = await adoptServerVersion();
-        const { nodes, edges } = useWorkflowStore.getState();
-        if (server && graphKey(nodes, edges) !== graphKey(server.nodes, server.edges)) await putGraph();
+        if (!server) return;
+        const { name: title, nodes, edges } = useWorkflowStore.getState();
+        const isBehind = title.trim() !== server.name || graphKey(nodes, edges) !== graphKey(server.nodes, server.edges);
+        if (isBehind) await putGraph();
     });
 
     const isOnline = useOnline();
@@ -101,20 +126,6 @@ export default function WorkflowEditor() {
         wasOffline.current = false;
         void syncOnReconnect();
     }, [isOnline]);
-
-    const handleSave = async (): Promise<void> => {
-        const { nodes, edges } = useWorkflowStore.getState();
-
-        if (!workflow) {
-            const res = await createWorkflow({ name: DEFAULT_WORKFLOW_NAME, trigger: {}, nodes, edges });
-            if (!res) return;
-            setWorkflowMeta(res.data.workflow);
-            await router.replace(`${ROUTES.workflows}/${res.data.workflow.id}`, undefined, { shallow: true });
-            return;
-        }
-
-        handleUpdateWorkflow()
-    };
 
     useEffect(() => {
         if (!routeId) return;
@@ -136,6 +147,7 @@ export default function WorkflowEditor() {
 
     useEffect(() => {
         let mounted = true;
+        isMounted.current = true;
         // using plain autosave() will result in stale values inside the function, could add those variables in dep array, but
         // it would break existing flows, like subcrobing again and again etc.  
         const { debounceSync, flushSync } = debounce(() => autosave(retryLater), AUTOSAVE_DELAY_MS);
@@ -145,12 +157,15 @@ export default function WorkflowEditor() {
         };
 
         const unsubscribe = useWorkflowStore.subscribe((cur, prev) => {
-            const isSameWorkflow = cur.workflow !== null && cur.workflow.id === prev.workflow?.id;
-            if (isSameWorkflow && graphKey(cur.nodes, cur.edges) !== graphKey(prev.nodes, prev.edges)) debounceSync();
+            // both undefined means the same not-yet-created workflow
+            const isSameWorkflow = cur.workflow?.id === prev.workflow?.id;
+            const hasChanged = cur.name !== prev.name || graphKey(cur.nodes, cur.edges) !== graphKey(prev.nodes, prev.edges);
+            if (isSameWorkflow && hasChanged) debounceSync();
         });
 
         return () => {
             mounted = false;
+            isMounted.current = false;
             unsubscribe();
             flushSync();
         };
@@ -166,9 +181,18 @@ export default function WorkflowEditor() {
                     >
                         ← Back
                     </Link>
-                    <h1 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-                        {workflow?.name ?? DEFAULT_WORKFLOW_NAME}
-                    </h1>
+                    <input
+                        aria-label="Workflow name"
+                        value={name}
+                        maxLength={MAX_NAME_LENGTH}
+                        disabled={!isNew && !workflow}
+                        onChange={(e) => setName(e.target.value)}
+                        onBlur={() => setName(name.trim() || workflow?.name || DEFAULT_WORKFLOW_NAME)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") e.currentTarget.blur();
+                        }}
+                        className="field-sizing-content min-w-32 max-w-md rounded-md border border-transparent bg-transparent px-2 py-1 text-base font-semibold text-neutral-900 outline-none transition hover:border-neutral-300 focus:border-indigo-500 dark:text-neutral-100 dark:hover:border-neutral-700"
+                    />
                     {workflow && <StatusBadge status={workflow.status} version={workflow.version} />}
                     {!isOnline && (
                         <span
