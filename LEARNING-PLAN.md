@@ -224,12 +224,12 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 - [ ] Fallback chain pattern: provider A → provider B → rule-based
 
 **Build**
-- [ ] Deterministic rule-based builder FIRST (keyword match → template graph for: send email, invoice routing, Slack/Discord notify, sheet append)
+- [ ] Deterministic rule-based builder FIRST (keyword match → template graph for: Discord notify, scheduled Discord post, webhook to HTTP request, invoice routing ending in a Discord message)
 - [ ] OpenRouter generator → validate → fall back to Gemini → fall back to rules
 - [ ] `POST /api/workflows/generate`
 - [ ] `/workflows/builder`: `PromptInputPanel`, `GraphPreviewPanel`, `WorkflowCanvas`, `WorkflowToolbar`
 
-**Done when:** with NO API keys set, "send an email when a row is added to a sheet" still produces a valid graph. With keys, the LLM version passes the same validation.
+**Done when:** with NO API keys set, "post to Discord every morning at 9" still produces a valid graph. With keys, the LLM version passes the same validation.
 
 **Gate:** Why build the rule-based one first? What do you do if the LLM returns a node type that isn't in your catalog? Why low temperature here?
 
@@ -444,3 +444,6 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M13 Integrations | ☐ |
 | M14 Pages + polish | ☐ |
 | M15 Ship | ☐ |
+
+
+- add one GIF, demonstrating the working of this project in repo.
