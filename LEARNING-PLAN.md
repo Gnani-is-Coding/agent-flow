@@ -238,20 +238,20 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M8 — Execution engine (no agents yet)</b></summary>
+<summary><b><s>M8 — Execution engine (no agents yet)</s></b></summary>
 
 
 **Learn**
-- [ ] State machines: PENDING → RUNNING → COMPLETED/FAILED, plus RETRYING, PAUSED, CANCELLED. Draw the allowed transitions.
-- [ ] Topological sort (Kahn's algorithm) — the run order of the graph
-- [ ] Snapshots: why an execution stores a frozen copy of the workflow
-- [ ] How pause/cancel work: a flag the runner checks between nodes
+- [x] State machines: PENDING → RUNNING → COMPLETED/FAILED, plus RETRYING, PAUSED, CANCELLED. Draw the allowed transitions.
+- [x] Topological sort (Kahn's algorithm) — the run order of the graph
+- [x] Snapshots: why an execution stores a frozen copy of the workflow
+- [x] How pause/cancel work: a flag the runner checks between nodes
 
 **Build**
-- [ ] `Execution` and `ExecutionLog` models
-- [ ] Runner: sort nodes, run each with **mock handlers** (fake email, fake Slack), pass output to next node
-- [ ] `POST /api/workflows/:id/execute`, `GET /api/executions`, `/:id`, `/:id/timeline`
-- [ ] pause / resume / cancel endpoints — reject invalid transitions (can't resume a COMPLETED run)
+- [x] `Execution` and `ExecutionLog` models
+- [x] Runner: sort nodes, run each with **mock handlers** (fake email, fake Slack), pass output to next node
+- [x] `POST /api/workflows/:id/execute`, `GET /api/executions`, `/:id`, `/:id/timeline`
+- [x] pause / resume / cancel endpoints — reject invalid transitions (can't resume a COMPLETED run)
 
 **Done when:** executing a workflow creates an Execution + one log row per node, and cancelling mid-run stops before the next node.
 
@@ -436,7 +436,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M5 Workflow CRUD | done |
 | M6 Canvas | done |
 | M7 AI generation | done |
-| M8 Execution engine | ☐ |
+| M8 Execution engine | done |
 | M9 Agents by hand | ☐ |
 | M10 LangGraph | ☐ |
 | M11 Real-time | ☐ |
