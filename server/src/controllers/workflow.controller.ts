@@ -3,9 +3,9 @@ import { z } from "zod"
 import { Services } from "../services/index.js"
 import { HttpError } from "../helpers/errorHelpers.js"
 import { parseInput } from "../middlewares/validate.js"
-import { listQuerySchema } from "@agentflow/shared"
+import { executeWorkflowSchema, listQuerySchema } from "@agentflow/shared"
 
-function userIdOf(req: Request): string {
+export function userIdOf(req: Request): string {
     if (!req.user) throw new HttpError(401, "Unauthorised")
     return req.user.id
 }
@@ -53,6 +53,11 @@ async function duplicate(req: Request, res: Response): Promise<void> {
     res.status(201).send({ success: true, data: { workflow } })
 }
 
+async function execute(req: Request, res: Response): Promise<void> {
+    const execution = await Services.execution.start(userIdOf(req), workflowIdOf(req), parseInput(executeWorkflowSchema, req.body ?? {}))
+    res.status(202).send({ success: true, data: { execution } })
+}
+
 async function remove(req: Request, res: Response): Promise<void> {
     await Services.workflow.remove(userIdOf(req), workflowIdOf(req))
     res.status(204).end()
@@ -66,5 +71,6 @@ export const WorkflowController = {
     generate,
     update,
     duplicate,
+    execute,
     remove,
 }
