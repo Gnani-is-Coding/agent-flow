@@ -4,7 +4,7 @@ import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, edgeSchema, nodeSchema } from "./work
 export const EXECUTION_STATUSES = ["PENDING", "RUNNING", "COMPLETED", "FAILED", "RETRYING", "PAUSED", "CANCELLED"] as const
 export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number]
 
-export const EXECUTION_EVENTS = ["NODE_COMPLETED", "NODE_FAILED", "RUN_STOPPED"] as const
+export const EXECUTION_EVENTS = ["PLAN_CREATED", "NODE_COMPLETED", "NODE_FAILED", "NODE_RETRYING", "ESCALATED", "RUN_STOPPED"] as const
 export type ExecutionEvent = (typeof EXECUTION_EVENTS)[number]
 
 export const snapshotSchema = z.object({

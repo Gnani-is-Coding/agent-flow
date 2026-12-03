@@ -2,7 +2,7 @@ import type { ExecutionStatus } from "@agentflow/shared"
 import { prisma } from "../config/db.js"
 import type { Prisma } from "../generated/prisma/client.js"
 
-const NEXT: Record<ExecutionStatus, readonly ExecutionStatus[]> = {
+const ALLOWED_MOVES: Record<ExecutionStatus, readonly ExecutionStatus[]> = {
     PENDING: ["RUNNING", "CANCELLED"],
     RUNNING: ["COMPLETED", "FAILED", "RETRYING", "PAUSED", "CANCELLED"],
     RETRYING: ["RUNNING", "FAILED", "CANCELLED"],
@@ -12,8 +12,8 @@ const NEXT: Record<ExecutionStatus, readonly ExecutionStatus[]> = {
     CANCELLED: [],
 }
 
-export function sourcesOf(to: ExecutionStatus): ExecutionStatus[] {
-    return (Object.keys(NEXT) as ExecutionStatus[]).filter((from) => NEXT[from].includes(to))
+export function statusesThatCanMoveTo(to: ExecutionStatus): ExecutionStatus[] {
+    return (Object.keys(ALLOWED_MOVES) as ExecutionStatus[]).filter((from) => ALLOWED_MOVES[from].includes(to))
 }
 
 // status check and write in one query, so a pause can't slip in between them
@@ -23,7 +23,7 @@ export async function moveStatus(
     data: Prisma.ExecutionUpdateManyMutationInput = {},
 ): Promise<boolean> {
     const { count } = await prisma.execution.updateMany({
-        where: { id, status: { in: sourcesOf(to) } },
+        where: { id, status: { in: statusesThatCanMoveTo(to) } },
         data: { ...data, status: to },
     })
     return count === 1

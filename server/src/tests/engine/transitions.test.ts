@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest"
-import { sourcesOf } from "../../engine/transitions.js"
+import { statusesThatCanMoveTo } from "../../engine/transitions.js"
 
-describe("sourcesOf", () => {
+describe("statusesThatCanMoveTo", () => {
     it("only lets a paused run resume", () => {
-        expect(sourcesOf("RUNNING").sort()).toEqual(["PAUSED", "PENDING", "RETRYING"])
+        expect(statusesThatCanMoveTo("RUNNING").sort()).toEqual(["PAUSED", "PENDING", "RETRYING"])
     })
 
     it("never moves a finished run", () => {
         for (const to of ["RUNNING", "PAUSED", "CANCELLED"] as const) {
-            expect(sourcesOf(to)).not.toContain("COMPLETED")
-            expect(sourcesOf(to)).not.toContain("CANCELLED")
-            expect(sourcesOf(to)).not.toContain("FAILED")
+            expect(statusesThatCanMoveTo(to)).not.toContain("COMPLETED")
+            expect(statusesThatCanMoveTo(to)).not.toContain("CANCELLED")
+            expect(statusesThatCanMoveTo(to)).not.toContain("FAILED")
         }
     })
 })

@@ -65,7 +65,7 @@ describe("execute", () => {
 
         expect(await completedNodes(id)).toEqual(["A", "B", "T"])
         const timeline = await request(app).get(`${EXECUTIONS_BASE_PATH}/${id}/timeline`).set("Cookie", cookieA)
-        expect(timeline.body.data.logs).toHaveLength(3)
+        expect(timeline.body.data.logs).toHaveLength(4) // plan + 3 nodes
     })
 
     it("rejects a graph with no trigger", async () => {
