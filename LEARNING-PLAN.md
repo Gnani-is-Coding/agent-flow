@@ -238,20 +238,20 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M8 — Execution engine (no agents yet)</b></summary>
+<summary><b><s>M8 — Execution engine (no agents yet)</s></b></summary>
 
 
 **Learn**
-- [ ] State machines: PENDING → RUNNING → COMPLETED/FAILED, plus RETRYING, PAUSED, CANCELLED. Draw the allowed transitions.
-- [ ] Topological sort (Kahn's algorithm) — the run order of the graph
-- [ ] Snapshots: why an execution stores a frozen copy of the workflow
-- [ ] How pause/cancel work: a flag the runner checks between nodes
+- [x] State machines: PENDING → RUNNING → COMPLETED/FAILED, plus RETRYING, PAUSED, CANCELLED. Draw the allowed transitions.
+- [x] Topological sort (Kahn's algorithm) — the run order of the graph
+- [x] Snapshots: why an execution stores a frozen copy of the workflow
+- [x] How pause/cancel work: a flag the runner checks between nodes
 
 **Build**
-- [ ] `Execution` and `ExecutionLog` models
-- [ ] Runner: sort nodes, run each with **mock handlers** (fake email, fake Slack), pass output to next node
-- [ ] `POST /api/workflows/:id/execute`, `GET /api/executions`, `/:id`, `/:id/timeline`
-- [ ] pause / resume / cancel endpoints — reject invalid transitions (can't resume a COMPLETED run)
+- [x] `Execution` and `ExecutionLog` models
+- [x] Runner: sort nodes, run each with **mock handlers** (fake email, fake Slack), pass output to next node
+- [x] `POST /api/workflows/:id/execute`, `GET /api/executions`, `/:id`, `/:id/timeline`
+- [x] pause / resume / cancel endpoints — reject invalid transitions (can't resume a COMPLETED run)
 
 **Done when:** executing a workflow creates an Execution + one log row per node, and cancelling mid-run stops before the next node.
 
@@ -262,22 +262,22 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M9 — Agents, built by hand</b></summary>
+<summary><b><s>M9 — Agents, built by hand</s></b></summary>
 
 
 **Learn**
-- [ ] What "agent" means in general (LLM + tools + loop) vs what it means here (specialized step in a pipeline)
-- [ ] Shared state passed between agents
-- [ ] Error classification: MISSING_FIELDS, API_FAILURE, AUTH_EXPIRED, RATE_LIMIT, TRANSIENT — which are retryable?
-- [ ] Retry with exponential backoff + jitter
+- [x] What "agent" means in general (LLM + tools + loop) vs what it means here (specialized step in a pipeline)
+- [x] Shared state passed between agents
+- [x] Error classification: MISSING_FIELDS, API_FAILURE, AUTH_EXPIRED, RATE_LIMIT, TRANSIENT — which are retryable?
+- [x] Retry with exponential backoff + jitter
 - [ ] AgentMemory: what's worth remembering across runs
 
 **Build**
-- [ ] Refactor M8's runner into: planner, execution, validation, recovery, monitoring, orchestrator — plain functions (revisit `never` exhaustive check on agent events, deferred from M0)
-- [ ] Planner emits order + confidence score
-- [ ] Recovery decides `retry_with_backoff` vs `escalate`
-- [ ] Monitoring writes every event to `ExecutionLog`
-- [ ] Unit test each agent in isolation
+- [x] Refactor M8's runner into: planner, execution, validation, recovery, monitoring, orchestrator — plain functions (revisit `never` exhaustive check on agent events, deferred from M0)
+- [x] Planner emits order + confidence score
+- [x] Recovery decides `retry_with_backoff` vs `escalate`
+- [x] Monitoring writes every event to `ExecutionLog`
+- [x] Unit test each agent in isolation
 
 **Done when:** a mock node that fails twice with TRANSIENT then succeeds shows retry events in the timeline; AUTH_EXPIRED escalates immediately.
 
@@ -436,8 +436,8 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M5 Workflow CRUD | done |
 | M6 Canvas | done |
 | M7 AI generation | done |
-| M8 Execution engine | ☐ |
-| M9 Agents by hand | ☐ |
+| M8 Execution engine | done |
+| M9 Agents by hand | done |
 | M10 LangGraph | ☐ |
 | M11 Real-time | ☐ |
 | M12 Queues | ☐ |

@@ -83,14 +83,22 @@ async function remove(userId: string, id: string): Promise<void> {
 }
 
 async function dashboard(userId: string): Promise<WorkflowDashboard> {
-    const groups = await prisma.workflow.groupBy({ by: ["status"], where: { userId }, _count: { _all: true } })
+    const [groups, runs] = await Promise.all([
+        prisma.workflow.groupBy({ by: ["status"], where: { userId }, _count: { _all: true } }),
+        prisma.execution.groupBy({ by: ["status"], where: { workflow: { userId } }, _count: { _all: true } }),
+    ])
 
     const byStatus = Object.fromEntries(Object.values(WorkflowStatus).map((status) => [status, 0])) as Record<WorkflowStatus, number>
     for (const { status, _count } of groups) byStatus[status] = _count._all
 
     const total = groups.reduce((sum, { _count }) => sum + _count._all, 0)
-    // execution numbers arrive with M8
-    return { total, byStatus, executions: { total: 0, successRate: 0 } }
+    const runCount = (status: string): number => runs.find((run) => run.status === status)?._count._all ?? 0
+    const finished = runCount("COMPLETED") + runCount("FAILED")
+    const executions = {
+        total: runs.reduce((sum, { _count }) => sum + _count._all, 0),
+        successRate: finished === 0 ? 0 : Math.round((runCount("COMPLETED") / finished) * 100),
+    }
+    return { total, byStatus, executions }
 }
 
 export const workflow = {

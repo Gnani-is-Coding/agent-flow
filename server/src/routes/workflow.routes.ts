@@ -27,6 +27,8 @@ WorkflowRouter.put("/:id", validate(updateWorkflowSchema), WorkflowController.up
 
 WorkflowRouter.post("/:id/duplicate", WorkflowController.duplicate)
 
+WorkflowRouter.post("/:id/execute", WorkflowController.execute)
+
 WorkflowRouter.delete("/:id", WorkflowController.remove)
 
 export default WorkflowRouter
