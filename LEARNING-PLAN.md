@@ -262,22 +262,22 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M9 — Agents, built by hand</b></summary>
+<summary><b><s>M9 — Agents, built by hand</s></b></summary>
 
 
 **Learn**
-- [ ] What "agent" means in general (LLM + tools + loop) vs what it means here (specialized step in a pipeline)
-- [ ] Shared state passed between agents
-- [ ] Error classification: MISSING_FIELDS, API_FAILURE, AUTH_EXPIRED, RATE_LIMIT, TRANSIENT — which are retryable?
-- [ ] Retry with exponential backoff + jitter
+- [x] What "agent" means in general (LLM + tools + loop) vs what it means here (specialized step in a pipeline)
+- [x] Shared state passed between agents
+- [x] Error classification: MISSING_FIELDS, API_FAILURE, AUTH_EXPIRED, RATE_LIMIT, TRANSIENT — which are retryable?
+- [x] Retry with exponential backoff + jitter
 - [ ] AgentMemory: what's worth remembering across runs
 
 **Build**
-- [ ] Refactor M8's runner into: planner, execution, validation, recovery, monitoring, orchestrator — plain functions (revisit `never` exhaustive check on agent events, deferred from M0)
-- [ ] Planner emits order + confidence score
-- [ ] Recovery decides `retry_with_backoff` vs `escalate`
-- [ ] Monitoring writes every event to `ExecutionLog`
-- [ ] Unit test each agent in isolation
+- [x] Refactor M8's runner into: planner, execution, validation, recovery, monitoring, orchestrator — plain functions (revisit `never` exhaustive check on agent events, deferred from M0)
+- [x] Planner emits order + confidence score
+- [x] Recovery decides `retry_with_backoff` vs `escalate`
+- [x] Monitoring writes every event to `ExecutionLog`
+- [x] Unit test each agent in isolation
 
 **Done when:** a mock node that fails twice with TRANSIENT then succeeds shows retry events in the timeline; AUTH_EXPIRED escalates immediately.
 
@@ -437,7 +437,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M6 Canvas | done |
 | M7 AI generation | done |
 | M8 Execution engine | done |
-| M9 Agents by hand | ☐ |
+| M9 Agents by hand | done |
 | M10 LangGraph | ☐ |
 | M11 Real-time | ☐ |
 | M12 Queues | ☐ |
