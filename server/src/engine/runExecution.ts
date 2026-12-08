@@ -70,10 +70,11 @@ async function runNode(executionId: string, node: WorkflowNode, input: Prisma.Js
     }
 }
 
+// Orchestrator in action:
 async function run(executionId: string, deps: OrchestratorDeps): Promise<void> {
     const execution = await prisma.execution.findUniqueOrThrow({ where: { id: executionId } })
     const { nodes, edges } = snapshotSchema.parse(execution.snapshot)
-    const { order, confidence } = plan(nodes, edges)
+    const { order, confidence } = plan(nodes, edges) // Planner Agent
 
     if (execution.status === "PENDING") {
         await moveStatus(executionId, "RUNNING", { startedAt: new Date() })

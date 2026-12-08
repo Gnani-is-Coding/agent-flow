@@ -270,7 +270,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 - [x] Shared state passed between agents
 - [x] Error classification: MISSING_FIELDS, API_FAILURE, AUTH_EXPIRED, RATE_LIMIT, TRANSIENT — which are retryable?
 - [x] Retry with exponential backoff + jitter
-- [ ] AgentMemory: what's worth remembering across runs
+- [x] AgentMemory: what's worth remembering across runs
 
 **Build**
 - [x] Refactor M8's runner into: planner, execution, validation, recovery, monitoring, orchestrator — plain functions (revisit `never` exhaustive check on agent events, deferred from M0)
