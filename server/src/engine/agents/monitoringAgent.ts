@@ -1,5 +1,6 @@
 import type { ExecutionEvent } from "@agentflow/shared"
 import { prisma } from "../../config/db.js"
+import { emitExecutionEvent } from "../../config/socket.js"
 import type { Prisma } from "../../generated/prisma/client.js"
 import type { AgentType, LogLevel } from "../../generated/prisma/enums.js"
 
@@ -30,5 +31,6 @@ export function levelFor(event: ExecutionEvent): LogLevel {
 }
 
 export async function record(executionId: string, agent: AgentType, entry: LogEntry): Promise<void> {
-    await prisma.executionLog.create({ data: { ...entry, executionId, agent, level: levelFor(entry.eventType) } })
+    const log = await prisma.executionLog.create({ data: { ...entry, executionId, agent, level: levelFor(entry.eventType) } })
+    emitExecutionEvent(log)
 }

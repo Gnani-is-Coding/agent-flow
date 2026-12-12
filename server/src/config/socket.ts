@@ -1,0 +1,47 @@
+import type { Server as HttpServer } from "node:http"
+import { parseCookie } from "cookie"
+import { Server, type DefaultEventsMap, type Socket } from "socket.io"
+import { SOCKET_EVENTS } from "@agentflow/shared"
+import { env } from "./env.js"
+import type { ExecutionLog } from "../generated/prisma/client.js"
+import { ACCESS_COOKIE } from "../helpers/authCookies.js"
+import { verifyToken } from "../helpers/tokens.js"
+import type { AuthUser } from "../types/auth.types.js"
+
+export interface SocketData {
+    user: AuthUser
+}
+
+export type AppSocket = Socket<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, SocketData>
+
+let io: Server | null = null
+
+export const roomOf = (executionId: string): string => `execution:${executionId}`
+
+function authenticate(socket: AppSocket, next: (error?: Error) => void): void {
+    const token = parseCookie(socket.handshake.headers.cookie ?? "")[ACCESS_COOKIE]
+    if (!token) return next(new Error("Not authenticated"))
+
+    try {
+        socket.data.user = verifyToken(token, "access")
+        next()
+    } catch (e: unknown) {
+        next(e instanceof Error ? e : new Error("Not authenticated"))
+    }
+}
+
+export function initSocket(httpServer: HttpServer, onConnection: (socket: AppSocket) => void): void {
+    io = new Server(httpServer, { cors: { origin: env.ALLOWED_ORIGINS, credentials: true } })
+    io.use(authenticate)
+    io.on("connection", onConnection)
+}
+
+// does nothing when no socket server was started, as in most tests
+export function emitExecutionEvent(log: ExecutionLog): void {
+    io?.to(roomOf(log.executionId)).emit(SOCKET_EVENTS.executionEvent, log)
+}
+
+export async function closeSocket(): Promise<void> {
+    await io?.close()
+    io = null
+}

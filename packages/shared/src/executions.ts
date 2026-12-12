@@ -26,3 +26,25 @@ export const listExecutionsQuerySchema = z.object({
 export type WorkflowSnapshot = z.infer<typeof snapshotSchema>
 export type ExecuteWorkflowPayload = z.infer<typeof executeWorkflowSchema>
 export type ListExecutionsQuery = z.infer<typeof listExecutionsQuerySchema>
+
+export const SOCKET_EVENTS = {
+    watchExecution: "execution:watch",
+    executionEvent: "execution:event",
+} as const
+
+export interface WatchReply {
+    ok: boolean
+    error?: string
+}
+
+export interface ExecutionEventPayload {
+    id: string
+    executionId: string
+    nodeId: string | null
+    agent: string
+    level: string
+    eventType: string
+    message: string
+    metadata: unknown
+    createdAt: string
+}
