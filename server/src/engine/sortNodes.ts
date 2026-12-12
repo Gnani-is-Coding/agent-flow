@@ -1,6 +1,7 @@
 import { HttpError } from "../helpers/errorHelpers.js"
 import type { WorkflowEdge, WorkflowNode } from "@agentflow/shared"
 
+// Kahn's algo
 export function sortNodes(nodes: WorkflowNode[], edges: WorkflowEdge[]): WorkflowNode[] {
     const waitingOn = new Map(nodes.map((node) => [node.id, 0]))
     const next = new Map<string, string[]>()

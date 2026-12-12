@@ -22,7 +22,7 @@ const draftSchema = z.object({
 })
 
 // models often wrap the JSON in prose or a code fence
-function parseReply(reply: string): Graph {
+export function parseReply(reply: string): Graph {
     const start = reply.indexOf("{")
     const end = reply.lastIndexOf("}")
     if (start === -1 || end <= start) throw new Error("Reply holds no JSON object")

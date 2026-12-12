@@ -21,7 +21,7 @@ const defaultDeps: OrchestratorDeps = {
     random: Math.random,
 }
 
-async function isRunning(id: string): Promise<boolean> {
+async function isStillRunning(id: string): Promise<boolean> {
     const { status } = await prisma.execution.findUniqueOrThrow({ where: { id }, select: { status: true } })
     return status === "RUNNING"
 }
@@ -89,7 +89,7 @@ async function run(executionId: string, deps: OrchestratorDeps): Promise<void> {
             input = done.get(node.id) ?? null
             continue
         }
-        if (!(await isRunning(executionId))) return stopped(executionId, node) // client cancelled or paused during execution.
+        if (!(await isStillRunning(executionId))) return stopped(executionId, node) // client cancelled or paused during execution.
 
         await prisma.execution.update({ where: { id: executionId }, data: { currentNodeId: node.id } })
         const output = await runNode(executionId, node, input, deps)

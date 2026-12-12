@@ -299,11 +299,13 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 
 **Build**
 - [ ] Tiny standalone LangGraph toy first (3 nodes, one conditional edge) in a scratch file
-- [ ] Port the M9 orchestrator to a `StateGraph`
-- [ ] Orchestrator reports `langGraph: 'available' | 'not-installed'` and falls back to the hand-rolled chain
-- [ ] Optional: use LangChain for the M7 generator (prompt template + structured output parser)
+- [ ] Rebuild the M7 generator as a `StateGraph` with the same behaviour: call model, parse, next provider on failure, rules when none are left. Existing generator tests stay green.
+- [ ] Add the retry loop: on an invalid reply, send the error back to the same model, up to N tries, before moving to the next provider
+- [ ] Optional: LangChain chat model + structured output in place of the hand-written provider calls
+- [ ] Dropped: porting the M9 orchestrator. Its path is fixed by `plan()` before the run, so a `for` loop is the right tool and LangGraph adds nothing there today.
+- [ ] Later: parallel nodes. Build the graph from the snapshot, one LangGraph node per workflow node, so nodes whose parents are done run together. Needs a merge rule for shared state, `currentNodeId` as a list, and a rule for one branch failing. The hand-rolled fallback stays sequential.
 
-**Done when:** same test workflow gives the same timeline with LangGraph installed and uninstalled.
+**Done when:** a model reply that is invalid once and valid on the second try produces a graph from that same provider, without falling back.
 
 **Gate:** What does LangGraph give you that your hand-rolled loop didn't? When is LangChain overkill? How does a conditional edge replace an `if` in your orchestrator?
 
