@@ -75,6 +75,21 @@ describe("generateWorkflow", () => {
         expect(graph.source).toBe("gemini")
     })
 
+    it("sends the error back to the same provider when its reply is invalid", async () => {
+        const complete = vi.fn().mockResolvedValueOnce("Sure! Here is a plan.").mockResolvedValueOnce(JSON.stringify(DRAFT))
+        const graph = await generateWorkflow(PROMPT, [{ source: "openrouter", isConfigured: true, complete }, provider("gemini", JSON.stringify(DRAFT))])
+        expect(graph.source).toBe("openrouter")
+        expect(complete).toHaveBeenCalledTimes(2)
+        expect(complete.mock.calls[1]?.[1]).toContain("Reply holds no JSON object")
+    })
+
+    it("moves to the next provider after two invalid replies from one", async () => {
+        const stubborn = provider("openrouter", "Sure! Here is a plan.")
+        const graph = await generateWorkflow(PROMPT, [stubborn, provider("gemini", JSON.stringify(DRAFT))])
+        expect(graph.source).toBe("gemini")
+        expect(stubborn.complete).toHaveBeenCalledTimes(2)
+    })
+
     it.each([
         ["text that is not JSON", "Sure! I would add a trigger and then a message."],
         ["a kind outside the catalog", JSON.stringify({ ...DRAFT, nodes: [...DRAFT.nodes, { id: "e", kind: "sendFax" }] })],

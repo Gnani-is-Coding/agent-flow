@@ -2,6 +2,7 @@ import type { ExecutionStatus } from "@agentflow/shared"
 import { prisma } from "../config/db.js"
 import type { Prisma } from "../generated/prisma/client.js"
 
+// allowed to move to RUNNING (PENDING, RETRYING,PAUSED)
 const ALLOWED_MOVES: Record<ExecutionStatus, readonly ExecutionStatus[]> = {
     PENDING: ["RUNNING", "CANCELLED"],
     RUNNING: ["COMPLETED", "FAILED", "RETRYING", "PAUSED", "CANCELLED"],
@@ -17,6 +18,9 @@ export function statusesThatCanMoveTo(to: ExecutionStatus): ExecutionStatus[] {
 }
 
 // status check and write in one query, so a pause can't slip in between them
+// If RUNNING Then it can be only in pending, retrying, paused.
+// READ and WRITE are happening in a single query.
+ 
 export async function moveStatus(
     id: string,
     to: ExecutionStatus,
