@@ -9,11 +9,22 @@ import { validate } from "./agents/validationAgent.js"
 import { handlers, type NodeOutput } from "./handlers.js"
 import { moveStatus } from "./transitions.js"
 
+export type Engine = "langgraph" | "hand-rolled"
+
 export interface OrchestratorDeps {
     handlers: HandlerMap
     sleep: (ms: number) => Promise<void>
     random: () => number
+    engine?: Engine
 }
+
+export interface StartingPoint {
+    order: WorkflowNode[]
+    index: number
+    input: Prisma.JsonValue
+}
+
+type Runner = (executionId: string, deps: OrchestratorDeps) => Promise<void>
 
 const defaultDeps: OrchestratorDeps = {
     handlers,
@@ -21,13 +32,13 @@ const defaultDeps: OrchestratorDeps = {
     random: Math.random,
 }
 
-async function isStillRunning(id: string): Promise<boolean> {
+export async function isStillRunning(id: string): Promise<boolean> {
     const { status } = await prisma.execution.findUniqueOrThrow({ where: { id }, select: { status: true } })
     return status === "RUNNING"
 }
 
 // a node logged as completed already ran before a pause, so resume skips it
-async function completedOutputs(executionId: string): Promise<Map<string, Prisma.JsonValue>> {
+export async function completedOutputs(executionId: string): Promise<Map<string, Prisma.JsonValue>> {
     const logs = await prisma.executionLog.findMany({
         where: { executionId, eventType: "NODE_COMPLETED" satisfies ExecutionEvent },
         select: { nodeId: true, metadata: true },
@@ -35,9 +46,9 @@ async function completedOutputs(executionId: string): Promise<Map<string, Prisma
     return new Map(logs.map(({ nodeId, metadata }) => [nodeId ?? "", metadata]))
 }
 
-const toJson = (value: Prisma.JsonValue): Prisma.InputJsonValue | typeof Prisma.JsonNull => value ?? Prisma.JsonNull
+export const toJson = (value: Prisma.JsonValue): Prisma.InputJsonValue | typeof Prisma.JsonNull => value ?? Prisma.JsonNull
 
-const stopped = (executionId: string, node: WorkflowNode): Promise<void> =>
+export const stopped = (executionId: string, node: WorkflowNode): Promise<void> =>
     record(executionId, "EXECUTION", { nodeId: node.id, eventType: "RUN_STOPPED", message: `Stopped before ${node.data.label}` })
 
 // returns null when the run ended (escalated, paused or cancelled) and the orchestrator must stop
@@ -70,26 +81,30 @@ async function runNode(executionId: string, node: WorkflowNode, input: Prisma.Js
     }
 }
 
-// Orchestrator in action:
-async function run(executionId: string, deps: OrchestratorDeps): Promise<void> {
+export async function startRun(executionId: string, engine: Engine): Promise<StartingPoint> {
     const execution = await prisma.execution.findUniqueOrThrow({ where: { id: executionId } })
     const { nodes, edges } = snapshotSchema.parse(execution.snapshot)
-    const { order, confidence } = plan(nodes, edges) // Planner Agent
+    const { order, confidence } = plan(nodes, edges)
 
     if (execution.status === "PENDING") {
         await moveStatus(executionId, "RUNNING", { startedAt: new Date() })
-        await record(executionId, "PLANNER", { eventType: "PLAN_CREATED", message: `Planned ${order.length} steps`, metadata: { confidence, order: order.map((node) => node.id) } })
+        await record(executionId, "PLANNER", { eventType: "PLAN_CREATED", message: `Planned ${order.length} steps`, metadata: { confidence, engine, order: order.map((node) => node.id) } })
     }
 
     const done = await completedOutputs(executionId)
-    let input: Prisma.JsonValue = execution.input
+    const firstPending = order.findIndex((node) => !done.has(node.id))
+    const index = firstPending === -1 ? order.length : firstPending
+    const lastDone = order[index - 1]
 
-    for (const node of order) {
-        if (done.has(node.id)) {
-            input = done.get(node.id) ?? null
-            continue
-        }
-        if (!(await isStillRunning(executionId))) return stopped(executionId, node) // client cancelled or paused during execution.
+    return { order, index, input: lastDone ? (done.get(lastDone.id) ?? null) : execution.input }
+}
+
+async function run(executionId: string, deps: OrchestratorDeps): Promise<void> {
+    const { order, index, input: firstInput } = await startRun(executionId, "hand-rolled")
+    let input = firstInput
+
+    for (const node of order.slice(index)) {
+        if (!(await isStillRunning(executionId))) return stopped(executionId, node)
 
         await prisma.execution.update({ where: { id: executionId }, data: { currentNodeId: node.id } })
         const output = await runNode(executionId, node, input, deps)
@@ -100,10 +115,24 @@ async function run(executionId: string, deps: OrchestratorDeps): Promise<void> {
     await moveStatus(executionId, "COMPLETED", { output: toJson(input), currentNodeId: null, finishedAt: new Date() })
 }
 
+const isMissingModule = (e: unknown): boolean => e instanceof Error && "code" in e && e.code === "ERR_MODULE_NOT_FOUND"
+
+// LangGraph is optional: without the package the hand-rolled loop runs instead
+async function pickRunner(engine?: Engine): Promise<Runner> {
+    if (engine === "hand-rolled") return run
+    try {
+        return (await import("./graph.js")).runWithGraph
+    } catch (e: unknown) {
+        if (isMissingModule(e)) return run
+        throw e
+    }
+}
+
 // ponytail: in-process run, lost on server restart; BullMQ worker replaces this in M12
 export async function runExecution(executionId: string, deps: OrchestratorDeps = defaultDeps): Promise<void> {
     try {
-        await run(executionId, deps)
+        const runner = await pickRunner(deps.engine)
+        await runner(executionId, deps)
     } catch (e: unknown) {
         const message = e instanceof Error ? e.message : String(e)
         await moveStatus(executionId, "FAILED", { error: { message }, finishedAt: new Date() })

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { prisma } from "../../config/db.js"
 import { AgentError } from "../../engine/agents/recoveryAgent.js"
 import { handlers, type NodeHandler } from "../../engine/handlers.js"
-import { runExecution, type OrchestratorDeps } from "../../engine/runExecution.js"
+import { runExecution, type Engine, type OrchestratorDeps } from "../../engine/runExecution.js"
 import { edge, node } from "../workflows/graphFixtures.js"
 
 const EMAIL = `orchestrator-test-${Date.now()}@example.com`
@@ -10,9 +10,9 @@ const graph = { nodes: [node("T", "trigger"), node("A")], edges: [edge("T", "A")
 
 let workflowId = ""
 
-async function runWith(httpRequest: NodeHandler): Promise<string> {
+async function runWith(engine: Engine, httpRequest: NodeHandler): Promise<string> {
     const { id } = await prisma.execution.create({ data: { workflowId, workflowVersion: 1, snapshot: graph } })
-    const deps: OrchestratorDeps = { handlers: { ...handlers, httpRequest }, sleep: async () => {}, random: () => 0 }
+    const deps: OrchestratorDeps = { handlers: { ...handlers, httpRequest }, sleep: async () => {}, random: () => 0, engine }
     await runExecution(id, deps)
     return id
 }
@@ -34,7 +34,7 @@ afterAll(async () => {
     await prisma.$disconnect()
 })
 
-describe("orchestrator", () => {
+describe.each<Engine>(["langgraph", "hand-rolled"])("orchestrator on %s", (engine) => {
     it("retries a TRANSIENT failure twice, then completes", async () => {
         let calls = 0
         const flaky: NodeHandler = async () => {
@@ -43,10 +43,12 @@ describe("orchestrator", () => {
             return { ok: true }
         }
 
-        const id = await runWith(flaky)
+        const id = await runWith(engine, flaky)
 
         expect(await statusOf(id)).toBe("COMPLETED")
         expect((await prisma.execution.findUniqueOrThrow({ where: { id } })).retryCount).toBe(2)
+        const planLog = await prisma.executionLog.findFirstOrThrow({ where: { executionId: id, eventType: "PLAN_CREATED" } })
+        expect(planLog.metadata).toMatchObject({ engine })
         expect(await timeline(id)).toEqual([
             { agent: "PLANNER", eventType: "PLAN_CREATED" },
             { agent: "EXECUTION", eventType: "NODE_COMPLETED" },
@@ -57,7 +59,7 @@ describe("orchestrator", () => {
     })
 
     it("escalates AUTH_EXPIRED without retrying", async () => {
-        const id = await runWith(async () => {
+        const id = await runWith(engine, async () => {
             throw new AgentError("AUTH_EXPIRED", "token expired")
         })
 

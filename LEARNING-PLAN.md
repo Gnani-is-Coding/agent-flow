@@ -302,7 +302,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 - [x] Rebuild the M7 generator as a `StateGraph` with the same behaviour: call model, parse, next provider on failure, rules when none are left. Existing generator tests stay green.
 - [ ] Add the retry loop: on an invalid reply, send the error back to the same model, up to N tries, before moving to the next provider
 - [ ] Optional: LangChain chat model + structured output in place of the hand-written provider calls
-- [ ] Port the M9 orchestrator to a `StateGraph` in `engine/graph.ts`, for practice (it solves no problem today: the path is fixed by `plan()` before the run). Nodes: plan, execute, recover, finish. Hand-rolled `run()` stays as the fallback; orchestrator tests run against both.
+- [x] Port the M9 orchestrator to a `StateGraph` in `engine/graph.ts`, for practice (it solves no problem today: the path is fixed by `plan()` before the run). Nodes: plan, execute, recover, finish. Hand-rolled `run()` stays as the fallback; orchestrator tests run against both.
 - [ ] Later: parallel nodes. Build the graph from the snapshot, one LangGraph node per workflow node, so nodes whose parents are done run together. Needs a merge rule for shared state, `currentNodeId` as a list, and a rule for one branch failing. The hand-rolled fallback stays sequential.
 
 **Done when:** a model reply that is invalid once and valid on the second try produces a graph from that same provider, without falling back.
