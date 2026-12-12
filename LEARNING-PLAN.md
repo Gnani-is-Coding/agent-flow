@@ -288,19 +288,19 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M10 — LangChain + LangGraph</b></summary>
+<summary><b><s>M10 — LangChain + LangGraph</s></b></summary>
 
 
 **Learn**
-- [ ] **LangChain** = building blocks for LLM apps: chat models, prompt templates, output parsers, tools. Think "nice wrapper around LLM calls".
-- [ ] **LangGraph** = run a workflow as a graph of steps over shared state. Concepts: `StateGraph`, state schema, nodes, edges, **conditional edges**, checkpointer (save/resume).
-- [ ] Map it: your M9 agents = LangGraph nodes; recovery's retry/escalate = conditional edge; pause/resume = checkpointer
-- [ ] Dynamic `import()` in try/catch to detect if a package is installed
+- [x] **LangChain** = building blocks for LLM apps: chat models, prompt templates, output parsers, tools. Think "nice wrapper around LLM calls".
+- [x] **LangGraph** = run a workflow as a graph of steps over shared state. Concepts: `StateGraph`, state schema, nodes, edges, **conditional edges**, checkpointer (save/resume).
+- [x] Map it: your M9 agents = LangGraph nodes; recovery's retry/escalate = conditional edge; pause/resume = checkpointer
+- [x] Dynamic `import()` in try/catch to detect if a package is installed
 
 **Build**
-- [ ] Tiny standalone LangGraph toy first (3 nodes, one conditional edge) in a scratch file
+- [x] Tiny standalone LangGraph toy first (3 nodes, one conditional edge) in a scratch file
 - [x] Rebuild the M7 generator as a `StateGraph` with the same behaviour: call model, parse, next provider on failure, rules when none are left. Existing generator tests stay green.
-- [ ] Add the retry loop: on an invalid reply, send the error back to the same model, up to N tries, before moving to the next provider
+- [x] Add the retry loop: on an invalid reply, send the error back to the same model, up to N tries, before moving to the next provider
 - [ ] Optional: LangChain chat model + structured output in place of the hand-written provider calls
 - [x] Port the M9 orchestrator to a `StateGraph` in `engine/graph.ts`, for practice (it solves no problem today: the path is fixed by `plan()` before the run). Nodes: plan, execute, recover, finish. Hand-rolled `run()` stays as the fallback; orchestrator tests run against both.
 - [ ] Later: parallel nodes. Build the graph from the snapshot, one LangGraph node per workflow node, so nodes whose parents are done run together. Needs a merge rule for shared state, `currentNodeId` as a list, and a rule for one branch failing. The hand-rolled fallback stays sequential.
@@ -440,7 +440,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M7 AI generation | done |
 | M8 Execution engine | done |
 | M9 Agents by hand | done |
-| M10 LangGraph | ☐ |
+| M10 LangGraph | done |
 | M11 Real-time | ☐ |
 | M12 Queues | ☐ |
 | M13 Integrations | ☐ |
