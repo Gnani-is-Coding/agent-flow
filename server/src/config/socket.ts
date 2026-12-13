@@ -47,9 +47,12 @@ export function emitExecutionEvent(log: ExecutionLog): void {
     io?.to(roomOf(log.executionId)).emit(SOCKET_EVENTS.executionEvent, log)
 }
 
-export function emitExecutionStatus(executionId: string, status: ExecutionStatus): void {
+export function emitExecutionStatus(executionId: string, status: ExecutionStatus, userId: string): void {
     const payload: ExecutionStatusPayload = { executionId, status }
-    io?.to(roomOf(executionId)).emit(SOCKET_EVENTS.executionStatus, payload)
+    // also send this to the room of userId, so the /executions list hears about runs it never watched.
+    //   Chain a second .to(...) before .emit: a socket that sits in both rooms still gets the event once.
+    io?.to(userRoomOf(userId)).to(roomOf(executionId)).emit(SOCKET_EVENTS.executionStatus, payload)
+    // io?.to(roomOf(executionId)).emit(SOCKET_EVENTS.executionStatus, payload)
 }
 
 export function emitNotification(notification: Notification): void {

@@ -33,7 +33,8 @@ export async function moveStatus(
         data: { ...data, status: to },
     })
     if (count !== 1) return false
-    emitExecutionStatus(id, to)
+    const { workflow } = await prisma.execution.findUniqueOrThrow({ where: { id }, select: { workflow: { select: { userId: true } } } })
+    emitExecutionStatus(id, to, workflow.userId)
     // a notification that can't be saved must not change how the run ended
     await notification.notifyRunEnded(id).catch((e: unknown) => process.emitWarning(`Notification for execution ${id} failed: ${String(e)}`))
     return true

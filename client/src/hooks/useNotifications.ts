@@ -25,7 +25,7 @@ export function useNotifications(): Notifications {
     });
 
     const onNotificationEvent = (notification: NotificationRecord) => {
-      setList((cur) => ({ unreadCount: cur.unreadCount + 1, items: [notification, ...cur.items] }))
+      setList((cur) => ({ unreadCount: cur.unreadCount + 1, items: [notification,  ...cur.items] }))
     }
 
     const socket = getSocket()

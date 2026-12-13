@@ -117,6 +117,33 @@ describe("execution socket", () => {
         expect(forStranger).toEqual([])
     })
 
+    it("pushes a status change to the owner's sockets that never watched the run, and to nobody else", async () => {
+        const [ownerTab, strangerTab] = await Promise.all([connectWith(ownerCookie), connectWith(strangerCookie)])
+        const run = await prisma.execution.create({ data: { workflowId, workflowVersion: 1, snapshot: graph } })
+
+        const forStranger: unknown[] = []
+        strangerTab.on(SOCKET_EVENTS.executionStatus, (payload) => forStranger.push(payload))
+        const received = new Promise<ExecutionStatusPayload>((resolve) => ownerTab.once(SOCKET_EVENTS.executionStatus, resolve))
+        await moveStatus(run.id, "RUNNING")
+
+        expect(await received).toEqual({ executionId: run.id, status: "RUNNING" })
+        await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
+        expect(forStranger).toEqual([])
+    })
+
+    it("sends a status change once to a socket that is in both the run's room and its user's room", async () => {
+        const socket = await connectWith(ownerCookie)
+        const run = await prisma.execution.create({ data: { workflowId, workflowVersion: 1, snapshot: graph } })
+        await socket.emitWithAck(SOCKET_EVENTS.watchExecution, run.id)
+
+        const received: ExecutionStatusPayload[] = []
+        socket.on(SOCKET_EVENTS.executionStatus, (payload) => received.push(payload))
+        await moveStatus(run.id, "RUNNING")
+        await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
+
+        expect(received).toEqual([{ executionId: run.id, status: "RUNNING" }])
+    })
+
     it("rejects a watch request whose id is not a uuid", async () => {
         const socket = await connectWith(ownerCookie)
         expect(await socket.emitWithAck(SOCKET_EVENTS.watchExecution, "42")).toEqual({ ok: false, error: "Invalid execution id" })

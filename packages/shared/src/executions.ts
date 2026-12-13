@@ -65,3 +65,7 @@ export interface ExecutionRecord {
     startedAt: string | null
     finishedAt: string | null
 }
+
+export interface ExecutionListItem extends ExecutionRecord {
+    workflow: { name: string }
+}
