@@ -1,0 +1,4 @@
+# M11 Gate
+
+- Passed (3/4 first try, 1/1 on the follow-up): events emitted before a socket joins a room are lost for that socket, so the page joins first, then loads saved history and merges by id; a notification is saved before it is emitted because an emit only reaches sockets connected right now; chained `.to(a).to(b)` delivers once to a socket in both rooms; a reconnect is a new connection with no rooms, so the server rejoins the user room and the page asks to watch its run again on every `connect`
+- Deferred: a live status that lands while the history fetch is in flight can be overwritten by the older fetched one (timeline and list), the bell and list were checked by hand in two tabs with no browser test, events are emitted from the web process so they stop reaching sockets once runs move to a worker in M12

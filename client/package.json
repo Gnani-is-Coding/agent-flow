@@ -9,14 +9,15 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@agentflow/shared": "workspace:*",
     "@xyflow/react": "^13.0.1",
     "axios": "^1.20.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "socket.io-client": "^4.8.4",
     "zod": "^4.6.5",
-    "zustand": "^5.0.15",
-    "@agentflow/shared": "workspace:*"
+    "zustand": "^5.0.15"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",

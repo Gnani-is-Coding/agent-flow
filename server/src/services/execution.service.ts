@@ -28,10 +28,18 @@ async function start(userId: string, workflowId: string, { input }: ExecuteWorkf
     return execution
 }
 
-async function list(userId: string, { page, limit, status, workflowId }: ListExecutionsQuery): Promise<Paginated<Execution>> {
+type ListedExecution = Execution & { workflow: { name: string } }
+
+async function list(userId: string, { page, limit, status, workflowId }: ListExecutionsQuery): Promise<Paginated<ListedExecution>> {
     const where = { workflow: { userId }, ...(status && { status }), ...(workflowId && { workflowId }) }
     const [items, total] = await Promise.all([
-        prisma.execution.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * limit, take: limit }),
+        prisma.execution.findMany({
+            where,
+            include: { workflow: { select: { name: true } } },
+            orderBy: { createdAt: "desc" },
+            skip: (page - 1) * limit,
+            take: limit,
+        }),
         prisma.execution.count({ where }),
     ])
     return { items, page, limit, total, totalPages: Math.ceil(total / limit) }

@@ -105,6 +105,13 @@ describe("controls", () => {
         expect((await control(id, "resume")).status).toBe(409)
     })
 
+    it("lists the owner's runs with the name of each run's workflow", async () => {
+        const id = await execute(quickGraph)
+        const list = await request(app).get(EXECUTIONS_BASE_PATH).set("Cookie", cookieA)
+
+        expect(list.body.data.items.find((item: { id: string }) => item.id === id)).toMatchObject({ workflow: { name: "Run me" } })
+    })
+
     it("hides another user's execution", async () => {
         const id = await execute(quickGraph)
         const [read, cancel, list] = await Promise.all([

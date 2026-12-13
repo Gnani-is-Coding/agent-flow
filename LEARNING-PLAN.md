@@ -314,21 +314,22 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M11 — Real-time with Socket.IO</b></summary>
+<summary><b><s>M11 — Real-time with Socket.IO</s></b></summary>
 
 
 **Learn**
-- [ ] HTTP polling vs WebSockets; what Socket.IO adds (rooms, reconnect, fallbacks)
-- [ ] Rooms: one room per execution, client joins `execution:<id>`
-- [ ] Authenticating the socket handshake with the JWT
-- [ ] Notifications: persist first, then push
+- [x] HTTP polling vs WebSockets; what Socket.IO adds (rooms, reconnect, fallbacks)
+- [x] Rooms: one room per execution, client joins `execution:<id>`
+- [x] Authenticating the socket handshake with the JWT
+- [x] Notifications: persist first, then push
 
 **Build**
-- [ ] `config/socket.ts`, `lib/socket.ts`
-- [ ] Monitoring agent emits every event to the execution's room
-- [ ] Live timeline with color-coded agent badges
-- [ ] `Notification` model, `GET /api/notifications`, drawer in `AppShell`
-- [ ] `/executions` list with live status updates
+- [x] `config/socket.ts` (server: cookie auth at connect, ownership check before joining a room)
+- [x] `lib/socket.ts` (client)
+- [x] Monitoring agent emits every event to the execution's room
+- [x] Live timeline with color-coded agent badges
+- [x] `Notification` model, `GET /api/notifications`, drawer in `AppShell`
+- [x] `/executions` list with live status updates
 
 **Done when:** open two tabs, run a workflow in one, watch the timeline fill live in the other.
 
@@ -441,7 +442,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M8 Execution engine | done |
 | M9 Agents by hand | done |
 | M10 LangGraph | done |
-| M11 Real-time | ☐ |
+| M11 Real-time | done |
 | M12 Queues | ☐ |
 | M13 Integrations | ☐ |
 | M14 Pages + polish | ☐ |

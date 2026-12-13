@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LangGraph: how a run moves through a graph</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f6f5f1, #15161a);
+    --panel: light-dark(#ffffff, #1d1f24);
+    --sunk: light-dark(#eeece6, #24272d);
+    --ink: light-dark(#1b1c1f, #e9e9ec);
+    --muted: light-dark(#62656c, #9b9ea7);
+    --line: light-dark(#d8d5cd, #343740);
+    --accent: light-dark(#2b55c8, #8ea9ff);
+    --accent-bg: light-dark(#e6ecfb, #1c2740);
+    --ok: light-dark(#1a7245, #62d39a);
+    --ok-bg: light-dark(#e2f3e9, #15301f);
+    --warn: light-dark(#8f5400, #f1b65a);
+    --warn-bg: light-dark(#fbf0d9, #36290f);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-size: 1.2rem; margin: 48px 0 12px; }
+  p { margin: 0 0 12px; max-width: 68ch; }
+  .lede { color: var(--muted); }
+  code, pre, .mono { font-family: var(--mono); font-size: 0.9em; }
+  code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; }
+  pre {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 16px; overflow-x: auto; line-height: 1.5; margin: 0 0 12px;
+  }
+  pre code { background: none; padding: 0; }
+  .picks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit; font-size: 0.85rem; padding: 7px 12px; border-radius: 6px; cursor: pointer;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .counter { color: var(--muted); font-size: 0.9rem; margin-left: 4px; }
+  .scroll { overflow-x: auto; }
+  .stage {
+    min-width: 700px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px;
+  }
+  svg { display: block; width: 100%; height: auto; }
+  .edge { fill: none; stroke: var(--line); stroke-width: 2; marker-end: url(#arrow); }
+  .edge.on { stroke: var(--accent); stroke-width: 3; marker-end: url(#arrow-on); }
+  .edge-label { font-size: 11px; fill: var(--muted); }
+  .edge-label.on { fill: var(--accent); font-weight: 600; }
+  .node rect { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+  .node text { font-family: var(--mono); font-size: 13px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+  .node.on rect { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2.5; }
+  .node.on text { fill: var(--accent); font-weight: 600; }
+  .node.visited rect { stroke: var(--ok); }
+  #arrow path { fill: var(--line); }
+  #arrow-on path { fill: var(--accent); }
+  .order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 8px 4px; font-size: 0.85rem; }
+  .order .tag { color: var(--muted); margin-right: 4px; }
+  .chip { font-family: var(--mono); font-size: 0.78rem; padding: 2px 9px; border-radius: 999px; background: var(--sunk); }
+  .chip.done { background: var(--ok-bg); color: var(--ok); }
+  .chip.now { background: var(--accent-bg); color: var(--accent); outline: 1px solid var(--accent); }
+  .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .panel h3 { margin: 0 0 10px; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .state { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-family: var(--mono); font-size: 0.82rem; margin: 0; }
+  .state dt { color: var(--muted); }
+  .state dd { margin: 0; overflow-wrap: anywhere; padding: 0 5px; border-radius: 4px; }
+  .state dd.changed { background: var(--warn-bg); color: var(--warn); font-weight: 600; }
+  .happened p { max-width: none; font-size: 0.92rem; }
+  .happened .label { color: var(--muted); font-size: 0.8rem; margin-bottom: 2px; }
+  .happened pre { padding: 8px 10px; font-size: 0.8rem; margin-bottom: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .take { font-weight: 600; margin: 0; }
+  table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+  td:first-child { font-family: var(--mono); font-size: 0.82rem; white-space: nowrap; }
+  ul { padding-left: 20px; margin: 0 0 12px; max-width: 68ch; }
+  li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LangGraph: how a run moves through a graph</h1>
+  <p class="lede">Pick a situation, press Next step, and watch which node runs, what it changes in the state, and which way the run goes next. The graph is the real one from <code>server/src/engine/graph.ts</code>.</p>
+
+  <h2>1. Three pieces</h2>
+  <p>A LangGraph program is a loop you describe as a drawing instead of writing <code>while</code> and <code>if</code> yourself.</p>
+<pre>   STATE   one object that every node can read          { index: 1, failure: null, ... }
+   NODE    a function: reads the state, does work,      (state) =&gt; ({ index: state.index + 1 })
+           returns only the keys it wants to change
+   EDGE    what runs next
+             fixed edge        always go A -&gt; B         .addEdge("finish", END)
+             conditional edge  a function picks         .addConditionalEdges("execute", route, [...])</pre>
+  <p>Nodes never call each other. A node finishes, LangGraph merges its update into the state, then asks the edge where to go. That loop repeats until something routes to <code>END</code>.</p>
+
+  <h2>2. Step through the engine</h2>
+  <div class="picks" id="scenarios"></div>
+  <div class="controls">
+    <button type="button" id="back">Back</button>
+    <button type="button" id="next" class="primary">Next step</button>
+    <button type="button" id="restart">Restart</button>
+    <span class="counter" id="counter" aria-live="polite"></span>
+  </div>
+  <div class="scroll">
+    <div class="stage">
+      <div class="order" id="order"></div>
+      <svg viewBox="0 0 720 280" role="img" aria-label="Engine graph: START, plan, execute, recover, finish, END">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" /></marker>
+          <marker id="arrow-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" /></marker>
+        </defs>
+        <g id="edges"></g>
+        <g id="nodes"></g>
+      </svg>
+    </div>
+  </div>
+  <div class="panels">
+    <div class="panel">
+      <h3>State after this step</h3>
+      <dl class="state" id="state"></dl>
+    </div>
+    <div class="panel happened" aria-live="polite">
+      <h3>What just happened</h3>
+      <div id="happened"></div>
+    </div>
+  </div>
+
+  <h2>3. A node returns a patch, not the whole state</h2>
+  <p>Look at the highlighted rows in the state panel: only the keys the node returned change. Everything else is carried over untouched. With a plain <code>Annotation&lt;T&gt;</code> the new value replaces the old one.</p>
+<pre><code>// execute succeeded: move to the next workflow node, clear the retry counter
+return { input: output, index: state.index + 1, attempt: 0, failure: null }
+
+// execute failed: change one key, leave index where it is so the same node runs again
+return { failure: { kind, message } }</code></pre>
+  <p>That second line is why errors are caught inside the node. A node that throws ends the whole <code>invoke</code> with that error. A node that returns the failure in the state lets an edge send the run to <code>recover</code>.</p>
+
+  <h2>4. A conditional edge is the <code>if</code></h2>
+  <p>A routing function gets the state after the node's update was merged and returns the name of the next node. It does no work and changes nothing.</p>
+<pre><code>const afterExecute = (state) =&gt; {
+    if (state.halted) return END          // cancelled or paused
+    if (state.failure) return "recover"   // the node reported an error
+    return state.index &lt; state.order.length ? "execute" : "finish"
+}</code></pre>
+  <p>Returning <code>"execute"</code> from the edge after <code>execute</code> is how the graph loops over workflow nodes. There is one LangGraph node called <code>execute</code>, and it runs once per workflow node, with <code>index</code> saying which one.</p>
+
+  <h2>5. Cheat sheet</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Call</th><th>What it does</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>Annotation.Root({...})</td><td>Declares the keys of the state and their types</td><td>Every node reads and patches this one shape</td></tr>
+        <tr><td>.addNode(name, fn)</td><td>Registers a function under a name</td><td>Names must be unique; edges refer to them</td></tr>
+        <tr><td>.addEdge(a, b)</td><td>After a, always run b</td><td><code>START</code> and <code>END</code> are built-in names</td></tr>
+        <tr><td>.addConditionalEdges(a, route, targets)</td><td>After a, call route(state) and run what it names</td><td>targets lists every name route may return</td></tr>
+        <tr><td>.compile()</td><td>Checks the drawing and returns something runnable</td><td>A node no edge reaches is an error here</td></tr>
+        <tr><td>graph.invoke(initial, options)</td><td>Runs from START until END, returns the final state</td><td>Rejects if a node throws</td></tr>
+        <tr><td>recursionLimit</td><td>Maximum steps before LangGraph gives up</td><td>Default 25. The counter above shows why a retrying run needs more</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>6. In this repo</h2>
+  <ul>
+    <li><code>server/src/engine/graph.ts</code>, <code>runWithGraph</code>: the graph above. Four nodes (<code>plan</code>, <code>execute</code>, <code>recover</code>, <code>finish</code>) and three routing functions. It raises <code>recursionLimit</code> to 500 because every workflow node and every retry costs a step.</li>
+    <li><code>server/src/engine/runExecution.ts</code>: the same engine written by hand with a loop. Compare the two to see what LangGraph replaces: the loop and the branching, not the work inside the nodes.</li>
+    <li><code>server/src/services/generation/generateGraph.ts</code>, <code>runGenerator</code>: a second graph. <code>callModel</code> then <code>parse</code>; a bad reply loops back to <code>callModel</code> with the error as feedback, then moves to the next provider, then falls back to rules.</li>
+    <li>Pausing and resuming still read the saved log, not a LangGraph checkpoint. A run in progress is lost if the server restarts.</li>
+  </ul>
+</main>
+
+<script>
+const END = "END"
+const MAX_RETRIES = 3
+const RETRYABLE = ["RATE_LIMIT", "TRANSIENT", "API_FAILURE"]
+const WORKFLOW = ["Trigger", "Fetch lead", "Send email"]
+const STATE_KEYS = ["index", "input", "attempt", "failure", "halted"]
+
+const scenarios = [
+  { name: "Everything works", order: WORKFLOW },
+  { name: "One timeout, then fine", order: WORKFLOW, failures: { 1: ["TRANSIENT"] } },
+  { name: "Login expired", order: WORKFLOW, failures: { 1: ["AUTH_EXPIRED"] } },
+  { name: "Keeps timing out", order: WORKFLOW, failures: { 1: ["TRANSIENT", "TRANSIENT", "TRANSIENT", "TRANSIENT"] } },
+  { name: "Cancelled mid-run", order: WORKFLOW, cancelBefore: 2 },
+  { name: "Empty workflow", order: [] },
+]
+
+const hasNodesLeft = (state) => state.index < state.order.length
+
+const nodes = {
+  plan: (state, scenario) => ({
+    update: { order: scenario.order, index: 0, input: null },
+    did: "Loaded the workflow, sorted its nodes into running order, and marked the run RUNNING.",
+  }),
+  execute: (state, scenario, calls) => {
+    const label = state.order[state.index]
+    if (scenario.cancelBefore === state.index) {
+      return { update: { halted: true }, did: `Checked the database before running "${label}": the user cancelled. Stops here.` }
+    }
+    const kind = scenario.failures?.[state.index]?.[calls.count++]
+    if (kind) {
+      return {
+        update: { failure: { kind, message: `${label} failed` } },
+        did: `Ran "${label}". It threw. The node caught the error and put it in the state instead of throwing.`,
+      }
+    }
+    return {
+      update: { input: `${label} output`, index: state.index + 1, attempt: 0, failure: null },
+      did: `Ran "${label}" and saved a NODE_COMPLETED event. Its output becomes the input of the next node.`,
+    }
+  },
+  recover: (state) => {
+    const { kind } = state.failure
+    if (!RETRYABLE.includes(kind) || state.attempt >= MAX_RETRIES) {
+      const why = RETRYABLE.includes(kind) ? `already retried ${MAX_RETRIES} times` : `${kind} is not worth retrying`
+      return { update: { halted: true }, did: `Gave up: ${why}. Marked the run FAILED.` }
+    }
+    return {
+      update: { attempt: state.attempt + 1, failure: null },
+      did: `${kind} can be retried. Marked the run RETRYING, waited, marked it RUNNING again.`,
+    }
+  },
+  finish: () => ({ update: {}, did: "Marked the run COMPLETED and saved the last output." }),
+}
+
+const routes = {
+  plan: (state) => (hasNodesLeft(state) ? ["execute", "index < order.length, so there is a node to run"] : ["finish", "order is empty, nothing to run"]),
+  execute: (state) => {
+    if (state.halted) return [END, "halted is true"]
+    if (state.failure) return ["recover", "failure is set"]
+    return hasNodesLeft(state) ? ["execute", "no failure, and index < order.length"] : ["finish", "no failure, and index reached the end of order"]
+  },
+  recover: (state) => (state.halted ? [END, "halted is true"] : ["execute", "halted is false, so try the same node again"]),
+}
+const routeNames = { plan: "afterPlan", execute: "afterExecute", recover: "afterRecover" }
+
+function simulate(scenario) {
+  let state = { order: [], index: 0, input: null, attempt: 0, failure: null, halted: false }
+  const calls = { count: 0 }
+  const steps = [{ node: "START", from: null, state, update: null, did: "invoke() was called with the starting state.", next: "plan", fixed: true }]
+  let current = "plan"
+  let from = "START"
+
+  while (current !== END) {
+    const { update, did } = nodes[current](state, scenario, calls)
+    if (update.index !== undefined && update.index !== state.index) calls.count = 0
+    state = { ...state, ...update }
+    const [next, reason] = routes[current] ? routes[current](state) : [END, null]
+    steps.push({ node: current, from, state, update, did, next, reason, fixed: !routes[current] })
+    from = current
+    current = next
+  }
+  steps.push({ node: END, from, state, update: null, did: "invoke() returns the final state to the caller.", next: null, fixed: true })
+  return steps
+}
+
+const BOX = { w: 96, h: 40 }
+const layout = {
+  START: { x: 55, y: 120, w: 70 },
+  plan: { x: 178, y: 120 },
+  execute: { x: 338, y: 120 },
+  finish: { x: 508, y: 120 },
+  END: { x: 655, y: 120, w: 70 },
+  recover: { x: 338, y: 240 },
+}
+const edges = [
+  { key: "START>plan", d: "M90,120 L128,120" },
+  { key: "plan>execute", d: "M226,120 L288,120", label: "has nodes", at: [257, 112] },
+  { key: "plan>finish", d: "M178,100 C178,8 508,8 508,98", label: "no nodes", at: [343, 24] },
+  { key: "execute>execute", d: "M320,100 C296,56 380,56 358,98", label: "next node", at: [392, 76], anchor: "start" },
+  { key: "execute>finish", d: "M386,120 L458,120", label: "none left", at: [422, 112] },
+  { key: "finish>END", d: "M556,120 L618,120" },
+  { key: "execute>recover", d: "M318,140 L318,218", label: "failure", at: [310, 184], anchor: "end" },
+  { key: "recover>execute", d: "M358,220 L358,142", label: "retry", at: [366, 184], anchor: "start" },
+  { key: "execute>END", d: "M386,132 C470,192 600,192 642,142", label: "stopped", at: [514, 168] },
+  { key: "recover>END", d: "M386,240 C560,240 662,225 662,142", label: "gave up or stopped", at: [500, 258] },
+]
+
+const SVG_NS = "http://www.w3.org/2000/svg"
+let steps = []
+let scenarioIndex = 0
+let position = 0
+
+function el(tag, className, text) {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+function svg(tag, attributes, text) {
+  const node = document.createElementNS(SVG_NS, tag)
+  Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value))
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+function buildStatic() {
+  const edgeLayer = document.getElementById("edges")
+  edges.forEach(({ key, d, label, at, anchor = "middle" }) => {
+    edgeLayer.append(svg("path", { class: "edge", d, "data-edge": key }))
+    if (label) edgeLayer.append(svg("text", { class: "edge-label", x: at[0], y: at[1], "text-anchor": anchor, "data-edge": key }, label))
+  })
+
+  const nodeLayer = document.getElementById("nodes")
+  Object.entries(layout).forEach(([name, { x, y, w = BOX.w }]) => {
+    const group = svg("g", { class: "node", "data-node": name })
+    const isTerminal = name === "START" || name === END
+    group.append(
+      svg("rect", { x: x - w / 2, y: y - BOX.h / 2, width: w, height: BOX.h, rx: isTerminal ? BOX.h / 2 : 8 }),
+      svg("text", { x, y }, name),
+    )
+    nodeLayer.append(group)
+  })
+
+  const picks = document.getElementById("scenarios")
+  scenarios.forEach((scenario, index) => {
+    const button = el("button", "", scenario.name)
+    button.type = "button"
+    button.addEventListener("click", () => start(index))
+    picks.append(button)
+  })
+
+  document.getElementById("next").addEventListener("click", () => move(1))
+  document.getElementById("back").addEventListener("click", () => move(-1))
+  document.getElementById("restart").addEventListener("click", () => start(scenarioIndex))
+}
+
+function start(index) {
+  scenarioIndex = index
+  steps = simulate(scenarios[index])
+  position = 0
+  render()
+}
+
+function move(by) {
+  position = Math.min(steps.length - 1, Math.max(0, position + by))
+  render()
+}
+
+function renderOrder(step) {
+  const box = document.getElementById("order")
+  box.replaceChildren(el("span", "tag", "state.order:"))
+  if (step.state.order.length === 0) box.append(el("span", "tag", step.node === "START" ? "not loaded yet" : "empty"))
+  step.state.order.forEach((label, index) => {
+    const isNow = index === step.state.index && step.node !== END && !step.state.halted
+    box.append(el("span", index < step.state.index ? "chip done" : isNow ? "chip now" : "chip", label))
+  })
+}
+
+function renderState(step) {
+  const box = document.getElementById("state")
+  box.replaceChildren()
+  STATE_KEYS.forEach((key) => {
+    const changed = step.update && key in step.update
+    box.append(el("dt", "", key), el("dd", changed ? "changed" : "", JSON.stringify(step.state[key])))
+  })
+}
+
+function block(label, text) {
+  const wrap = el("div")
+  wrap.append(el("div", "label", label), el("pre", "", text))
+  return wrap
+}
+
+function renderHappened(step) {
+  const box = document.getElementById("happened")
+  const parts = [el("p", "", step.did)]
+
+  if (step.update) {
+    const patch = Object.keys(step.update).length ? JSON.stringify(step.update, null, 1).replace(/\n\s*/g, " ") : "{}  (nothing to change)"
+    parts.push(block(`${step.node} returned`, patch))
+  }
+  if (step.next) {
+    const how = step.fixed ? `Fixed edge: after ${step.node}, always ${step.next}.` : `${routeNames[step.node]}(state) returned "${step.next}" because ${step.reason}.`
+    parts.push(el("p", "take", `Next: ${step.next}. ${how}`))
+  } else {
+    parts.push(el("p", "take", step.state.halted ? "Ended early: no more nodes ran." : "Ended normally."))
+  }
+  box.replaceChildren(...parts)
+}
+
+function render() {
+  const step = steps[position]
+  const visited = new Set(steps.slice(0, position).map((past) => past.node))
+  const arrivedBy = step.from ? `${step.from}>${step.node}` : null
+
+  document.querySelectorAll("#scenarios button").forEach((button, index) => {
+    button.setAttribute("aria-pressed", String(index === scenarioIndex))
+  })
+  document.querySelectorAll("[data-node]").forEach((group) => {
+    const name = group.dataset.node
+    group.setAttribute("class", name === step.node ? "node on" : visited.has(name) ? "node visited" : "node")
+  })
+  document.querySelectorAll("[data-edge]").forEach((part) => {
+    const base = part.tagName === "path" ? "edge" : "edge-label"
+    part.setAttribute("class", part.dataset.edge === arrivedBy ? `${base} on` : base)
+  })
+
+  renderOrder(step)
+  renderState(step)
+  renderHappened(step)
+
+  const nodeRuns = steps.length - 2
+  const ran = Math.min(position, nodeRuns)
+  document.getElementById("counter").textContent = `${ran} of ${nodeRuns} node runs. Each one counts toward recursionLimit.`
+  document.getElementById("back").disabled = position === 0
+  document.getElementById("next").disabled = position === steps.length - 1
+}
+
+buildStatic()
+start(0)
+</script>
+</body>
+</html>

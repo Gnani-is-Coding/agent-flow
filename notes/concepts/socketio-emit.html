@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Socket.IO: who receives an emit</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f6f5f1, #15161a);
+    --panel: light-dark(#ffffff, #1d1f24);
+    --sunk: light-dark(#eeece6, #24272d);
+    --ink: light-dark(#1b1c1f, #e9e9ec);
+    --muted: light-dark(#62656c, #9b9ea7);
+    --line: light-dark(#d8d5cd, #343740);
+    --accent: light-dark(#2b55c8, #8ea9ff);
+    --accent-bg: light-dark(#e6ecfb, #1c2740);
+    --ok: light-dark(#1a7245, #62d39a);
+    --ok-bg: light-dark(#e2f3e9, #15301f);
+    --warn: light-dark(#8f5400, #f1b65a);
+    --warn-bg: light-dark(#fbf0d9, #36290f);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-size: 1.2rem; margin: 48px 0 12px; }
+  p { margin: 0 0 12px; max-width: 68ch; }
+  .lede { color: var(--muted); }
+  code, pre, .mono { font-family: var(--mono); font-size: 0.9em; }
+  code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; }
+  pre {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 16px; overflow-x: auto; line-height: 1.5; margin: 0 0 12px;
+  }
+  .calls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .calls button {
+    font: inherit; font-family: var(--mono); font-size: 0.82rem;
+    padding: 7px 10px; border-radius: 6px; cursor: pointer;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+  }
+  .calls button:hover { border-color: var(--accent); }
+  .calls button[aria-pressed="true"] {
+    background: var(--accent-bg); border-color: var(--accent); color: var(--accent);
+  }
+  .calls button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .scroll { overflow-x: auto; }
+  .stage { min-width: 700px; }
+  .cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .server {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px 12px 14px;
+  }
+  .tag {
+    font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .rooms { display: grid; gap: 6px; margin-bottom: 14px; }
+  .room {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 5px 8px; border-radius: 6px; border: 1px solid transparent;
+  }
+  .room.used { background: var(--accent-bg); border-color: var(--accent); }
+  .room .name { font-family: var(--mono); font-size: 0.85rem; min-width: 120px; }
+  .chip {
+    font-family: var(--mono); font-size: 0.78rem; padding: 1px 7px;
+    border-radius: 999px; background: var(--sunk);
+  }
+  .empty { color: var(--muted); font-size: 0.85rem; }
+  .sock {
+    text-align: center; font-family: var(--mono); font-size: 0.9rem;
+    padding: 8px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg);
+  }
+  .sock small { display: block; font-family: system-ui, sans-serif; color: var(--muted); font-size: 0.72rem; min-height: 1.2em; }
+  .sock.hit { border-color: var(--accent); background: var(--accent-bg); }
+  .wire { height: 54px; position: relative; }
+  .wire::before {
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0;
+    width: 2px; margin-left: -1px; background: var(--line);
+  }
+  .wire.down::before, .wire.up::before { background: var(--accent); }
+  .wire .dot {
+    position: absolute; left: 50%; width: 10px; height: 10px; margin-left: -5px;
+    border-radius: 50%; background: var(--accent); opacity: 0;
+  }
+  .wire.down .dot { animation: down 0.7s ease-in forwards; }
+  .wire.up .dot { animation: up 0.7s ease-in forwards; }
+  @keyframes down { from { top: -5px; opacity: 1; } to { top: calc(100% - 5px); opacity: 1; } }
+  @keyframes up { from { top: calc(100% - 5px); opacity: 1; } to { top: -5px; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wire.down .dot { animation: none; opacity: 1; top: calc(100% - 5px); }
+    .wire.up .dot { animation: none; opacity: 1; top: -5px; }
+  }
+  .browser {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px; font-size: 0.85rem;
+  }
+  .browser h3 { margin: 0; font-size: 1rem; }
+  .browser .sub { color: var(--muted); margin-bottom: 8px; }
+  .browser label { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 4px; cursor: pointer; }
+  .browser input { margin-top: 4px; accent-color: var(--accent); }
+  .badge {
+    margin-top: 8px; padding: 5px 8px; border-radius: 6px; font-weight: 600;
+    background: var(--sunk); color: var(--muted);
+  }
+  .browser[data-state="handled"] { border-color: var(--ok); }
+  .browser[data-state="handled"] .badge { background: var(--ok-bg); color: var(--ok); }
+  .browser[data-state="dropped"] { border-color: var(--warn); }
+  .browser[data-state="dropped"] .badge { background: var(--warn-bg); color: var(--warn); }
+  .browser[data-state="sent"] { border-color: var(--accent); }
+  .browser[data-state="sent"] .badge { background: var(--accent-bg); color: var(--accent); }
+  .explain {
+    margin-top: 16px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 16px;
+  }
+  .explain .where { color: var(--muted); font-size: 0.9rem; margin-bottom: 8px; }
+  .explain ol { margin: 0 0 12px; padding-left: 20px; }
+  .explain .take { font-weight: 600; margin: 0; }
+  table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+  td:first-child { font-family: var(--mono); font-size: 0.82rem; white-space: nowrap; }
+  ul { padding-left: 20px; margin: 0 0 12px; max-width: 68ch; }
+  li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Socket.IO: who receives an emit</h1>
+  <p class="lede">Pick a call, see which connections it reaches. Tick and untick the boxes on each browser to change rooms and listeners.</p>
+
+  <h2>1. One connection, two ends</h2>
+  <p>Every connection has a <code>socket</code> object in the browser and a matching <code>socket</code> object on the server. Same name, opposite ends of one pipe. <code>io</code> exists only on the server and holds all the server-side ends.</p>
+<pre>   BROWSER                                    SERVER
+   socket  &lt;======== one connection ========&gt;  socket     (io holds all of these)
+
+   socket.emit('x')  ------------------------&gt;  socket.on('x')
+   socket.on('y')    &lt;------------------------  socket.emit('y')</pre>
+  <p>A browser can only ever talk to the server. It cannot reach another browser. If Asha's action should show up on Ben's screen, the server has to receive it and emit again to Ben.</p>
+
+  <h2>2. Try each call</h2>
+  <div class="calls" id="calls"></div>
+  <div class="scroll">
+    <div class="stage">
+      <div class="server">
+        <div class="tag">Server: io</div>
+        <div class="rooms" id="rooms"></div>
+        <div class="tag">Server-side sockets</div>
+        <div class="cols" id="socks"></div>
+      </div>
+      <div class="cols" id="wires"></div>
+      <div class="cols" id="browsers"></div>
+    </div>
+  </div>
+  <div class="explain" aria-live="polite">
+    <div class="where" id="where"></div>
+    <ol id="steps"></ol>
+    <p class="take" id="take"></p>
+  </div>
+
+  <h2>3. The event name is a label, not a channel</h2>
+  <p>Two separate questions decide what happens:</p>
+  <ul>
+    <li><strong>Who gets the message?</strong> Decided on the server by the call you make: <code>socket</code>, <code>io</code>, <code>.to(room)</code>. The event name plays no part.</li>
+    <li><strong>What does a receiver do with it?</strong> Decided in that browser by <code>socket.on('name', handler)</code>. No handler for that name means the message arrives and is ignored.</li>
+  </ul>
+  <p>So a server-side <code>socket.emit('status')</code> reaches one browser even if a hundred others have <code>socket.on('status')</code>. Listening never pulls a message toward you. Try it above: pick <code>socket.emit</code>, then pick <code>io.emit</code> and untick a listener.</p>
+
+  <h2>4. What a room is</h2>
+  <p>A room is a name plus a set of sockets, kept on the server. <code>socket.join('execution:42')</code> adds that socket to the set, <code>socket.leave(...)</code> or a disconnect removes it. Browsers do not know rooms exist.</p>
+  <p><code>.to(room)</code> sends nothing. It remembers the room name and returns an object. <code>.emit()</code> on that object looks up the set and writes the event down each connection in it. An empty or unknown room means zero sends and no error.</p>
+
+  <h2>5. Cheat sheet</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Call (on the server)</th><th>Reaches</th><th>Use it for</th></tr></thead>
+      <tbody>
+        <tr><td>socket.emit(...)</td><td>This one connection</td><td>Replying to whoever just asked</td></tr>
+        <tr><td>io.emit(...)</td><td>Every connection</td><td>Announcements for everyone</td></tr>
+        <tr><td>socket.broadcast.emit(...)</td><td>Every connection except this one</td><td>"Someone joined" messages</td></tr>
+        <tr><td>io.to(room).emit(...)</td><td>Every socket in the room</td><td>Updates triggered by server code that has no socket in hand</td></tr>
+        <tr><td>socket.to(room).emit(...)</td><td>The room, minus this socket</td><td>"I did something, tell the others"</td></tr>
+        <tr><td>io.to(a).to(b).emit(...)</td><td>Both rooms combined, each socket once</td><td>One update for two groups</td></tr>
+        <tr><td>socket.join(room)</td><td>Nobody. Changes membership only</td><td>Subscribing a connection to a topic</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>6. In this repo</h2>
+  <ul>
+    <li><code>server/src/config/socket.ts</code>, <code>emitExecutionEvent</code> and <code>emitExecutionStatus</code>: <code>io.to(roomOf(executionId))</code>. Reaches every socket watching that run, possibly several users.</li>
+    <li>Same file, <code>emitNotification</code>: <code>io.to(userRoomOf(userId))</code>. Reaches every tab of one user.</li>
+    <li>Both use <code>io</code> because the engine and services that trigger them hold an id, not a socket. The room name built from the id is how they find the right connections.</li>
+    <li>A room only works if sockets joined it. Notifications reach nobody until the connection handler in <code>initSocket</code> calls <code>socket.join(userRoomOf(socket.data.user.id))</code>.</li>
+  </ul>
+</main>
+
+<script>
+const RUN_ROOM = "execution:42"
+
+const sockets = [
+  { id: "s1", who: "Asha", tab: "tab 1", userRoom: "user:asha", watching: true, listening: true },
+  { id: "s2", who: "Asha", tab: "tab 2", userRoom: "user:asha", watching: false, listening: true },
+  { id: "s3", who: "Ben", tab: "one tab", userRoom: "user:ben", watching: true, listening: true },
+  { id: "s4", who: "Chen", tab: "one tab", userRoom: "user:chen", watching: false, listening: false },
+]
+
+const roomNames = ["user:asha", "user:ben", "user:chen", RUN_ROOM]
+const members = (room) =>
+  sockets.filter((s) => s.userRoom === room || (room === RUN_ROOM && s.watching)).map((s) => s.id)
+const list = (ids) => (ids.length ? ids.join(", ") : "nobody")
+const lookup = (room) => `Look up ${room}: ${list(members(room))}.`
+const sendTo = (ids) => (ids.length ? `Write the event down each of: ${list(ids)}.` : "Nothing to send. No error either.")
+const notSender = (ids) => ids.filter((id) => id !== "s1")
+
+const calls = [
+  {
+    code: "socket.emit('status', data)",
+    where: "Server, inside the handler for s1 (Asha tab 1)",
+    sender: true,
+    rooms: [],
+    targets: () => ["s1"],
+    steps: () => ["`socket` here is the server end of s1's pipe.", "Write the event down that one pipe.", "No rooms, no lookup."],
+    take: "One connection only. Other browsers listening for 'status' get nothing.",
+  },
+  {
+    code: "io.emit('status', data)",
+    where: "Server, anywhere",
+    rooms: [],
+    targets: () => sockets.map((s) => s.id),
+    steps: () => ["Take every connected socket.", sendTo(sockets.map((s) => s.id))],
+    take: "Everyone gets it. Only browsers with a listener react.",
+  },
+  {
+    code: "socket.broadcast.emit('status', data)",
+    where: "Server, inside the handler for s1 (Asha tab 1)",
+    sender: true,
+    rooms: [],
+    targets: () => notSender(sockets.map((s) => s.id)),
+    steps: () => ["Take every connected socket.", "Remove the sender, s1.", sendTo(notSender(sockets.map((s) => s.id)))],
+    take: "Everyone except the socket you called it on.",
+  },
+  {
+    code: "io.to('user:asha').emit('status', data)",
+    where: "Server, anywhere (a service, the engine)",
+    rooms: ["user:asha"],
+    targets: () => members("user:asha"),
+    steps: () => [lookup("user:asha"), sendTo(members("user:asha"))],
+    take: "Every tab of one user, without holding any socket reference.",
+  },
+  {
+    code: "io.to('execution:42').emit('status', data)",
+    where: "Server, anywhere (a service, the engine)",
+    rooms: [RUN_ROOM],
+    targets: () => members(RUN_ROOM),
+    steps: () => [lookup(RUN_ROOM), sendTo(members(RUN_ROOM))],
+    take: "Everyone watching run 42, whoever they are. Untick the boxes to empty the room.",
+  },
+  {
+    code: "socket.to('execution:42').emit('status', data)",
+    where: "Server, inside the handler for s1 (Asha tab 1)",
+    sender: true,
+    rooms: [RUN_ROOM],
+    targets: () => notSender(members(RUN_ROOM)),
+    steps: () => [lookup(RUN_ROOM), "Remove the sender, s1.", sendTo(notSender(members(RUN_ROOM)))],
+    take: "The room, minus the socket you called it on.",
+  },
+  {
+    code: "io.to('user:asha').to('execution:42').emit('status', data)",
+    where: "Server, anywhere",
+    rooms: ["user:asha", RUN_ROOM],
+    targets: () => sockets.filter((s) => s.userRoom === "user:asha" || s.watching).map((s) => s.id),
+    steps: () => [
+      lookup("user:asha"),
+      lookup(RUN_ROOM),
+      "Combine both sets. A socket in both still gets the event once.",
+      sendTo(sockets.filter((s) => s.userRoom === "user:asha" || s.watching).map((s) => s.id)),
+    ],
+    take: "Chained .to() means either room, never duplicates.",
+  },
+  {
+    code: "browser: socket.emit('watch', 42)",
+    where: "Browser, Asha tab 1",
+    fromBrowser: true,
+    rooms: [],
+    targets: () => [],
+    steps: () => [
+      "A browser socket has exactly one pipe, to the server.",
+      "The server end of s1 receives it in socket.on('watch', ...).",
+      "No other browser hears it. The usual server reaction: socket.join('execution:42').",
+    ],
+    take: "Browser emits go to the server and nowhere else.",
+  },
+]
+
+let current = 0
+
+function el(tag, className, text) {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+function checkbox(socket, key, text) {
+  const label = el("label")
+  const input = el("input")
+  input.type = "checkbox"
+  input.checked = socket[key]
+  input.addEventListener("change", () => {
+    socket[key] = input.checked
+    render(false)
+  })
+  label.append(input, el("span", "", text))
+  return label
+}
+
+function buildStatic() {
+  const callBox = document.getElementById("calls")
+  calls.forEach((call, index) => {
+    const button = el("button", "", call.code)
+    button.type = "button"
+    button.addEventListener("click", () => {
+      current = index
+      render(true)
+    })
+    callBox.append(button)
+  })
+
+  sockets.forEach((socket) => {
+    const sock = el("div", "sock", socket.id)
+    sock.id = `sock-${socket.id}`
+    sock.append(el("small"))
+    document.getElementById("socks").append(sock)
+
+    const wire = el("div", "wire")
+    wire.id = `wire-${socket.id}`
+    wire.append(el("div", "dot"))
+    document.getElementById("wires").append(wire)
+
+    const card = el("div", "browser")
+    card.id = `browser-${socket.id}`
+    card.append(
+      el("h3", "", socket.who),
+      el("div", "sub", `${socket.tab}, connection ${socket.id}`),
+      checkbox(socket, "watching", `joined ${RUN_ROOM}`),
+      checkbox(socket, "listening", "has socket.on('status')"),
+      el("div", "badge"),
+    )
+    document.getElementById("browsers").append(card)
+  })
+}
+
+function renderRooms(call) {
+  const box = document.getElementById("rooms")
+  box.replaceChildren(el("div", "tag", "Rooms"))
+  roomNames.forEach((name) => {
+    const row = el("div", call.rooms.includes(name) ? "room used" : "room")
+    row.append(el("span", "name", name))
+    const ids = members(name)
+    if (ids.length === 0) row.append(el("span", "empty", "empty"))
+    ids.forEach((id) => row.append(el("span", "chip", id)))
+    box.append(row)
+  })
+}
+
+function browserState(call, socket, targets) {
+  if (call.fromBrowser) return socket.id === "s1" ? ["sent", "Sent to server"] : ["idle", "Nothing arrives"]
+  if (!targets.includes(socket.id)) return ["idle", "Nothing arrives"]
+  return socket.listening ? ["handled", "Arrived, handler ran"] : ["dropped", "Arrived, no listener, ignored"]
+}
+
+function render(animate) {
+  const call = calls[current]
+  const targets = call.targets()
+
+  document.querySelectorAll("#calls button").forEach((button, index) => {
+    button.setAttribute("aria-pressed", String(index === current))
+  })
+  renderRooms(call)
+
+  sockets.forEach((socket) => {
+    const isSender = socket.id === "s1" && (call.sender || call.fromBrowser)
+    const hit = targets.includes(socket.id) || (call.fromBrowser && socket.id === "s1")
+
+    const sock = document.getElementById(`sock-${socket.id}`)
+    sock.classList.toggle("hit", hit)
+    sock.querySelector("small").textContent = call.fromBrowser && isSender ? "receives" : isSender ? "this `socket`" : ""
+
+    const wire = document.getElementById(`wire-${socket.id}`)
+    wire.classList.remove("down", "up")
+    if (animate) void wire.offsetWidth
+    if (hit) wire.classList.add(call.fromBrowser ? "up" : "down")
+
+    const [state, text] = browserState(call, socket, targets)
+    const card = document.getElementById(`browser-${socket.id}`)
+    card.dataset.state = state
+    card.querySelector(".badge").textContent = text
+  })
+
+  document.getElementById("where").textContent = `Called from: ${call.where}`
+  document.getElementById("steps").replaceChildren(...call.steps().map((step) => el("li", "", step)))
+  document.getElementById("take").textContent = call.take
+}
+
+buildStatic()
+render(true)
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/store/authStore";
 import { useApi } from "@/hooks/useApi";
+import { NotificationBell } from "./NotificationBell";
 
 
 interface AppShellProps {
@@ -61,6 +62,7 @@ export function AppShell({ title, children }: AppShellProps) {
         <header className="flex items-center justify-between border-b border-neutral-200 bg-white px-6 py-4 dark:border-neutral-800 dark:bg-neutral-900">
           <h1 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">{title}</h1>
           <div className="flex items-center gap-4">
+            <NotificationBell />
             <div className="text-right">
               <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">{user?.name}</p>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">{user?.role.toLowerCase()}</p>
