@@ -2,6 +2,7 @@ import type { ExecutionStatus } from "@agentflow/shared"
 import { prisma } from "../config/db.js"
 import { emitExecutionStatus } from "../config/socket.js"
 import type { Prisma } from "../generated/prisma/client.js"
+import { notification } from "../services/notification.service.js"
 
 // allowed to move to RUNNING (PENDING, RETRYING,PAUSED)
 const ALLOWED_MOVES: Record<ExecutionStatus, readonly ExecutionStatus[]> = {
@@ -33,5 +34,7 @@ export async function moveStatus(
     })
     if (count !== 1) return false
     emitExecutionStatus(id, to)
+    // a notification that can't be saved must not change how the run ended
+    await notification.notifyRunEnded(id).catch((e: unknown) => process.emitWarning(`Notification for execution ${id} failed: ${String(e)}`))
     return true
 }

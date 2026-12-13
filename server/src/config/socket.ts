@@ -1,9 +1,9 @@
 import type { Server as HttpServer } from "node:http"
 import { parseCookie } from "cookie"
 import { Server, type DefaultEventsMap, type Socket } from "socket.io"
-import { SOCKET_EVENTS, type ExecutionStatus, type ExecutionStatusPayload } from "@agentflow/shared"
+import { NOTIFICATION_EVENT, SOCKET_EVENTS, type ExecutionStatus, type ExecutionStatusPayload } from "@agentflow/shared"
 import { env } from "./env.js"
-import type { ExecutionLog } from "../generated/prisma/client.js"
+import type { ExecutionLog, Notification } from "../generated/prisma/client.js"
 import { ACCESS_COOKIE } from "../helpers/authCookies.js"
 import { verifyToken } from "../helpers/tokens.js"
 import type { AuthUser } from "../types/auth.types.js"
@@ -17,6 +17,7 @@ export type AppSocket = Socket<DefaultEventsMap, DefaultEventsMap, DefaultEvents
 let io: Server | null = null
 
 export const roomOf = (executionId: string): string => `execution:${executionId}`
+export const userRoomOf = (userId: string): string => `user:${userId}`
 
 function authenticate(socket: AppSocket, next: (error?: Error) => void): void {
     const token = parseCookie(socket.handshake.headers.cookie ?? "")[ACCESS_COOKIE]
@@ -33,7 +34,12 @@ function authenticate(socket: AppSocket, next: (error?: Error) => void): void {
 export function initSocket(httpServer: HttpServer, onConnection: (socket: AppSocket) => void): void {
     io = new Server(httpServer, { cors: { origin: env.ALLOWED_ORIGINS, credentials: true } })
     io.use(authenticate)
-    io.on("connection", onConnection)
+    io.on("connection", (socket: AppSocket) => {
+        // put this socket in its user's room, so every tab of that user can be reached
+        // io.to(room).emit(...) send message to room
+        socket.join(userRoomOf(socket.data.user.id))
+        onConnection(socket)
+    })
 }
 
 // does nothing when no socket server was started, as in most tests
@@ -44,6 +50,12 @@ export function emitExecutionEvent(log: ExecutionLog): void {
 export function emitExecutionStatus(executionId: string, status: ExecutionStatus): void {
     const payload: ExecutionStatusPayload = { executionId, status }
     io?.to(roomOf(executionId)).emit(SOCKET_EVENTS.executionStatus, payload)
+}
+
+export function emitNotification(notification: Notification): void {
+    const userRoom = userRoomOf(notification.userId)
+    io?.to(userRoom).emit(NOTIFICATION_EVENT, notification) // pushing this notification message.
+    // send NOTIFICATION_EVENT with the notification to the room of notification.userId
 }
 
 export async function closeSocket(): Promise<void> {

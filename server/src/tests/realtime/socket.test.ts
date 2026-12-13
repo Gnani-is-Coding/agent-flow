@@ -2,7 +2,7 @@ import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 import { io as connect, type Socket } from "socket.io-client"
-import { SOCKET_EVENTS, type ExecutionEventPayload, type ExecutionStatusPayload, type WatchReply } from "@agentflow/shared"
+import { NOTIFICATION_EVENT, SOCKET_EVENTS, type ExecutionEventPayload, type ExecutionStatusPayload, type NotificationRecord, type WatchReply } from "@agentflow/shared"
 import { prisma } from "../../config/db.js"
 import { closeSocket, initSocket } from "../../config/socket.js"
 import { record } from "../../engine/agents/monitoringAgent.js"
@@ -20,6 +20,7 @@ let url = ""
 let ownerCookie = ""
 let strangerCookie = ""
 let executionId = ""
+let workflowId = ""
 const open: Socket[] = []
 
 async function cookieFor(tag: string): Promise<{ id: string; cookie: string }> {
@@ -45,7 +46,8 @@ beforeAll(async () => {
     strangerCookie = (await cookieFor("stranger")).cookie
 
     const workflow = await prisma.workflow.create({ data: { userId: owner.id, name: "Watched", trigger: {}, ...graph } })
-    executionId = (await prisma.execution.create({ data: { workflowId: workflow.id, workflowVersion: 1, snapshot: graph } })).id
+    workflowId = workflow.id
+    executionId = (await prisma.execution.create({ data: { workflowId, workflowVersion: 1, snapshot: graph } })).id
 
     const httpServer = createServer()
     initSocket(httpServer, registerExecutionHandlers)
@@ -99,6 +101,20 @@ describe("execution socket", () => {
         await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
 
         expect(received).toEqual([])
+    })
+
+    it("pushes a run's notification to every socket of its owner and to nobody else", async () => {
+        const [ownerTab, strangerTab] = await Promise.all([connectWith(ownerCookie), connectWith(strangerCookie)])
+        const finished = await prisma.execution.create({ data: { workflowId, workflowVersion: 1, snapshot: graph, status: "RUNNING" } })
+
+        const forStranger: unknown[] = []
+        strangerTab.on(NOTIFICATION_EVENT, (notification) => forStranger.push(notification))
+        const received = new Promise<NotificationRecord>((resolve) => ownerTab.once(NOTIFICATION_EVENT, resolve))
+        await moveStatus(finished.id, "COMPLETED")
+
+        expect(await received).toMatchObject({ executionId: finished.id, type: "SUCCESS", isRead: false })
+        await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
+        expect(forStranger).toEqual([])
     })
 
     it("rejects a watch request whose id is not a uuid", async () => {
