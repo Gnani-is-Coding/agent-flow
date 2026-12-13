@@ -1,7 +1,7 @@
 import type { Server as HttpServer } from "node:http"
 import { parseCookie } from "cookie"
 import { Server, type DefaultEventsMap, type Socket } from "socket.io"
-import { SOCKET_EVENTS } from "@agentflow/shared"
+import { SOCKET_EVENTS, type ExecutionStatus, type ExecutionStatusPayload } from "@agentflow/shared"
 import { env } from "./env.js"
 import type { ExecutionLog } from "../generated/prisma/client.js"
 import { ACCESS_COOKIE } from "../helpers/authCookies.js"
@@ -39,6 +39,11 @@ export function initSocket(httpServer: HttpServer, onConnection: (socket: AppSoc
 // does nothing when no socket server was started, as in most tests
 export function emitExecutionEvent(log: ExecutionLog): void {
     io?.to(roomOf(log.executionId)).emit(SOCKET_EVENTS.executionEvent, log)
+}
+
+export function emitExecutionStatus(executionId: string, status: ExecutionStatus): void {
+    const payload: ExecutionStatusPayload = { executionId, status }
+    io?.to(roomOf(executionId)).emit(SOCKET_EVENTS.executionStatus, payload)
 }
 
 export async function closeSocket(): Promise<void> {

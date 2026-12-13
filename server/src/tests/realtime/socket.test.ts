@@ -2,10 +2,11 @@ import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 import { io as connect, type Socket } from "socket.io-client"
-import { SOCKET_EVENTS, type ExecutionEventPayload, type WatchReply } from "@agentflow/shared"
+import { SOCKET_EVENTS, type ExecutionEventPayload, type ExecutionStatusPayload, type WatchReply } from "@agentflow/shared"
 import { prisma } from "../../config/db.js"
 import { closeSocket, initSocket } from "../../config/socket.js"
 import { record } from "../../engine/agents/monitoringAgent.js"
+import { moveStatus } from "../../engine/transitions.js"
 import { ACCESS_COOKIE } from "../../helpers/authCookies.js"
 import { signToken } from "../../helpers/tokens.js"
 import { registerExecutionHandlers } from "../../sockets/execution.socket.js"
@@ -76,6 +77,16 @@ describe("execution socket", () => {
         await logStep("A done")
 
         expect(await received).toMatchObject({ executionId, eventType: "NODE_COMPLETED", message: "A done", agent: "EXECUTION" })
+    })
+
+    it("pushes a status change to a watching socket", async () => {
+        const socket = await connectWith(ownerCookie)
+        await watch(socket)
+
+        const received = new Promise<ExecutionStatusPayload>((resolve) => socket.once(SOCKET_EVENTS.executionStatus, resolve))
+        expect(await moveStatus(executionId, "RUNNING")).toBe(true)
+
+        expect(await received).toEqual({ executionId, status: "RUNNING" })
     })
 
     it("refuses a watch on someone else's execution and sends that socket nothing", async () => {

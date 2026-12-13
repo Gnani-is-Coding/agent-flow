@@ -318,15 +318,16 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 
 
 **Learn**
-- [ ] HTTP polling vs WebSockets; what Socket.IO adds (rooms, reconnect, fallbacks)
-- [ ] Rooms: one room per execution, client joins `execution:<id>`
-- [ ] Authenticating the socket handshake with the JWT
+- [x] HTTP polling vs WebSockets; what Socket.IO adds (rooms, reconnect, fallbacks)
+- [x] Rooms: one room per execution, client joins `execution:<id>`
+- [x] Authenticating the socket handshake with the JWT
 - [ ] Notifications: persist first, then push
 
 **Build**
-- [ ] `config/socket.ts`, `lib/socket.ts`
-- [ ] Monitoring agent emits every event to the execution's room
-- [ ] Live timeline with color-coded agent badges
+- [x] `config/socket.ts` (server: cookie auth at connect, ownership check before joining a room)
+- [x] `lib/socket.ts` (client)
+- [x] Monitoring agent emits every event to the execution's room
+- [x] Live timeline with color-coded agent badges
 - [ ] `Notification` model, `GET /api/notifications`, drawer in `AppShell`
 - [ ] `/executions` list with live status updates
 

@@ -1,5 +1,6 @@
 import type { ExecutionStatus } from "@agentflow/shared"
 import { prisma } from "../config/db.js"
+import { emitExecutionStatus } from "../config/socket.js"
 import type { Prisma } from "../generated/prisma/client.js"
 
 // allowed to move to RUNNING (PENDING, RETRYING,PAUSED)
@@ -30,5 +31,7 @@ export async function moveStatus(
         where: { id, status: { in: statusesThatCanMoveTo(to) } },
         data: { ...data, status: to },
     })
-    return count === 1
+    if (count !== 1) return false
+    emitExecutionStatus(id, to)
+    return true
 }

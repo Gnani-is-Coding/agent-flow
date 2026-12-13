@@ -30,6 +30,7 @@ export type ListExecutionsQuery = z.infer<typeof listExecutionsQuerySchema>
 export const SOCKET_EVENTS = {
     watchExecution: "execution:watch",
     executionEvent: "execution:event",
+    executionStatus: "execution:status",
 } as const
 
 export interface WatchReply {
@@ -47,4 +48,20 @@ export interface ExecutionEventPayload {
     message: string
     metadata: unknown
     createdAt: string
+}
+
+export interface ExecutionStatusPayload {
+    executionId: string
+    status: ExecutionStatus
+}
+
+// dates are ISO strings: this is the JSON the API sends, not the database row
+export interface ExecutionRecord {
+    id: string
+    workflowId: string
+    status: ExecutionStatus
+    retryCount: number
+    createdAt: string
+    startedAt: string | null
+    finishedAt: string | null
 }

@@ -1,4 +1,4 @@
-import { MAX_WORKFLOW_NAME_LENGTH, type ApiSuccess, type WorkflowRecord } from "@agentflow/shared";
+import { MAX_WORKFLOW_NAME_LENGTH, type ApiSuccess, type ExecutionRecord, type WorkflowRecord } from "@agentflow/shared";
 import { ReactFlowProvider, type Edge } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import Link from "next/link";
@@ -21,6 +21,7 @@ const WORKFLOWS_API = "/workflows";
 const AUTOSAVE_DELAY_MS = 1500;
 
 type WorkflowResponse = ApiSuccess<{ workflow: WorkflowRecord }>;
+type ExecutionResponse = ApiSuccess<{ execution: ExecutionRecord }>;
 
 const graphKey = (nodes: CanvasNode[], edges: Edge[]): string => JSON.stringify([
     nodes.map(({ id, position, data }) => [id, position, data]),
@@ -47,9 +48,14 @@ export default function WorkflowEditor() {
         "put",
     );
 
+    const { request: executeWorkflow, isLoading: isStarting, error: runError } = useApi<ExecutionResponse>(
+        `${WORKFLOWS_API}/${workflow?.id}/execute`,
+        "post",
+    );
+
     const isNew = routeId === NEW_WORKFLOW_ID;
     const isSaving = isCreating || isUpdating;
-    const saveError = createError ?? updateError ?? loadError;
+    const saveError = createError ?? updateError ?? loadError ?? runError;
     const canSave = !isSaving && (isNew || workflow !== null);
 
 
@@ -93,6 +99,12 @@ export default function WorkflowEditor() {
         setWorkflowMeta(res.data.workflow);
         // a save flushed while leaving must not pull the user back into the editor
         if (isMounted.current) await router.replace(`${ROUTES.workflows}/${res.data.workflow.id}`, undefined, { shallow: true });
+    };
+
+    const handleRun = async (): Promise<void> => {
+        await handleSave();
+        const res = await executeWorkflow({});
+        if (res) await router.push(`${ROUTES.executions}/${res.data.execution.id}`);
     };
 
     const autosave = useEffectEvent((retryLater: () => void): void => {
@@ -203,6 +215,14 @@ export default function WorkflowEditor() {
                 </div>
                 <div className="flex items-center gap-3">
                     {saveError && <p className="text-sm text-red-600 dark:text-red-400">{saveError}</p>}
+                    <button
+                        type="button"
+                        disabled={!workflow || isSaving || isStarting}
+                        onClick={handleRun}
+                        className="rounded-lg border border-indigo-600 px-4 py-2 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 disabled:opacity-60 dark:border-indigo-400 dark:text-indigo-400 dark:hover:bg-indigo-950"
+                    >
+                        {isStarting ? "Starting…" : "Run"}
+                    </button>
                     <button
                         type="button"
                         disabled={!canSave}
