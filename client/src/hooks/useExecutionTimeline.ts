@@ -61,10 +61,13 @@ export function useExecutionTimeline(executionId: string): ExecutionTimeline {
       if (reply.ok) void loadHistory();
       else setError(reply.error ?? "Couldn't watch this execution");
     };
+
     const onConnect = (): void => void watch();
+    
     const onEvent = (event: ExecutionEventPayload): void => {
       if (event.executionId === executionId) addLogs([event]);
     };
+
     const onStatus = (payload: ExecutionStatusPayload): void => {
       if (payload.executionId === executionId && !cancelled) setStatus(payload.status);
     };
