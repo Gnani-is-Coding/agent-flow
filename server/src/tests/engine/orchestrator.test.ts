@@ -58,6 +58,14 @@ describe.each<Engine>(["langgraph", "hand-rolled"])("orchestrator on %s", (engin
         ])
     })
 
+    it("continues a run that crashed while waiting to retry", async () => {
+        const { id } = await prisma.execution.create({ data: { workflowId, workflowVersion: 1, snapshot: graph, status: "RETRYING" } })
+
+        await runExecution(id, { handlers: { ...handlers, httpRequest: async () => ({ ok: true }) }, sleep: async () => {}, random: () => 0, engine })
+
+        expect(await statusOf(id)).toBe("COMPLETED")
+    })
+
     it("escalates AUTH_EXPIRED without retrying", async () => {
         const id = await runWith(engine, async () => {
             throw new AgentError("AUTH_EXPIRED", "token expired")
