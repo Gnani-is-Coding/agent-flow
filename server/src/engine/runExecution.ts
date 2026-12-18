@@ -52,6 +52,7 @@ export const stopped = (executionId: string, node: WorkflowNode): Promise<void> 
     record(executionId, "EXECUTION", { nodeId: node.id, eventType: "RUN_STOPPED", message: `Stopped before ${node.data.label}` })
 
 // returns null when the run ended (escalated, paused or cancelled) and the orchestrator must stop
+// Executes single Node only.
 async function runNode(executionId: string, node: WorkflowNode, input: Prisma.JsonValue, deps: OrchestratorDeps): Promise<NodeOutput | null> {
     for (let attempt = 0; ; attempt++) {
         try {

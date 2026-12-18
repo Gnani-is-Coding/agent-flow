@@ -33,9 +33,12 @@ function inMemoryQueue(run: RunExecution): ExecutionQueue {
 }
 
 function redisQueue(redisUrl: string, name: string, run: RunExecution): ExecutionQueue {
-    // fail at once when Redis is down, instead of holding the HTTP request open
-    const queueConnection = new Redis(redisUrl, { enableOfflineQueue: false })
-    const workerConnection = new Redis(redisUrl, { maxRetriesPerRequest: null })
+    // "enableOfflineQueue": fail at once when Redis is down, instead of holding the HTTP request open
+    const queueConnection = new Redis(redisUrl, { enableOfflineQueue: false }) // helps in fail fast.
+    const workerConnection = new Redis(redisUrl, { maxRetriesPerRequest: null }) // workersConnection gets hold Open, 
+    // until a job arrives so cant use this connection.
+
+    // Each needs the opposite setting. One waits forever and the other fails fast, so they can't share a connection.
     const queue = new Queue(name, { connection: queueConnection })
 
     const worker = new Worker<{ executionId: string }>(name, async (job) => {
@@ -49,7 +52,7 @@ function redisQueue(redisUrl: string, name: string, run: RunExecution): Executio
 
     // "failed" fires after every failed try; only the last one ends the run
     worker.on("failed", async (job, error) => {
-        if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return
+        if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return // Comes from lineNo. 65 - 70
         await moveStatus(job.data.executionId, "FAILED", { error: { message: error.message }, finishedAt: new Date() })
             .catch(warn(`Marking execution ${job.data.executionId} FAILED`))
     })
@@ -65,7 +68,18 @@ function redisQueue(redisUrl: string, name: string, run: RunExecution): Executio
                 removeOnComplete: true,
                 removeOnFail: true,
                 // one runner per execution; a resume that lands mid-run runs once the current one ends
-                deduplication: { id: executionId, keepLastIfActive: true },
+                deduplication: { id: executionId, keepLastIfActive: true }, // "keepLastIfActive" ensures that it avoids duplicate 
+                // jobs for same execution.
+
+                // How the duplicate check works(deduplication: { id: executionId, keepLastIfActive: true }):
+
+                //  1. First add.BullMQ creates the job and also writes a marker in Redis, roughly de: <executionId>, pointing to that job.Job ids
+                //     and the duplicate- check id are separate: every job gets its own id, and the check uses the executionId.
+                //  2. Another add while that job is waiting or delayed.Redis sees the marker and ignores the add.It still counts as one job.
+                //  3. Another add while that job is running.Because of keepLastIfActive, BullMQ doesn't drop it. It keeps it as the one job to run
+                //     after the current one finishes.Further clicks replace that held job instead of stacking up.
+                //  4. The job finishes or fails for good.The marker is cleared, and the next add creates a fresh job.
+
             })
         },
         close: async () => {

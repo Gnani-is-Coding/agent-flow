@@ -30,6 +30,12 @@ const EngineState = Annotation.Root({
 type State = typeof EngineState.State
 type Update = Partial<State>
 
+// What problem or extra advantage this LangGraph approach is giving us right now ?
+// Right now: almost none. The flow is fixed order + retry, same as the hand-rolled engine; resume uses the DB (completedOutputs), not LangGraph.
+// LangGraph pays off when we need: saved state after every step (checkpointer) to resume mid-graph, interrupt() to wait for human approval,
+// parallel branches that merge state safely, AI-driven loops (model picks next step), and step-by-step streaming / replay for debugging.
+// Rule: fixed steps, no pauses = hand-rolled loop is enough; AI decides next step, human approvals, or long runs = LangGraph.
+
 export async function runWithGraph(executionId: string, deps: OrchestratorDeps): Promise<void> {
     const planNode = (state: State): Promise<Update> => startRun(state.executionId, "langgraph")
 
