@@ -1,0 +1,4 @@
+# M12 Gate
+
+- Passed (2/4 first try, 2/2 on the follow-up): the recovery agent owns node retries because it knows the error kind and logs each try, while BullMQ only retries when `runExecution` itself throws or the worker dies, so a broken node is called 4 times, not 4 x 3; the in-memory fallback loses crash recovery and one-runner-per-execution; the `failed` listener checks `attemptsMade` against `opts.attempts` because `failed` fires after every try; `keepLastIfActive` runs a resume that lands mid-run once the active job ends, never two at once
+- Deferred: a node cut off by a crash runs again (at-least-once, so a message can be sent twice), the worker lives in the web process (a separate worker needs a Redis relay for socket events), a job that exceeds the stall limit may not be counted as a failed try and could leave its run RUNNING (untested)

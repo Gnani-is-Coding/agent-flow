@@ -1,18 +1,30 @@
 import type { ExecuteWorkflowPayload, ExecutionStatus, ListExecutionsQuery, Paginated } from "@agentflow/shared"
 import { prisma } from "../config/db.js"
+import { env } from "../config/env.js"
 import { HttpError } from "../helpers/errorHelpers.js"
 import { validateGraph } from "../helpers/validateGraph.js"
 import { runExecution } from "../engine/runExecution.js"
 import { moveStatus } from "../engine/transitions.js"
 import { snapshotSchema } from "@agentflow/shared"
 import type { Execution, ExecutionLog } from "../generated/prisma/client.js"
+import { createExecutionQueue } from "../queue/executionQueue.js"
 import { workflow } from "./workflow.service.js"
 
 const NOT_FOUND = "Execution not found"
 
-function startInBackground(id: string): void {
-    // runExecution records its own failures; this only fires if the database itself is unreachable
-    runExecution(id).catch((e: unknown) => process.emitWarning(`Execution ${id} crashed: ${String(e)}`))
+const QUEUE_DOWN = "Runs can't be started right now, try again shortly"
+
+const queue = createExecutionQueue({ redisUrl: env.REDIS_URL, run: (id) => runExecution(id) })
+
+// on failure, undo the status change so the run isn't left waiting for a job that was never added
+async function enqueueOrUndo(id: string, undo: () => Promise<unknown>): Promise<void> {
+    try {
+        await queue.enqueue(id)
+    } catch (e: unknown) {
+        process.emitWarning(`Enqueueing execution ${id} failed: ${String(e)}`)
+        await undo()
+        throw new HttpError(503, QUEUE_DOWN)
+    }
 }
 
 async function start(userId: string, workflowId: string, { input }: ExecuteWorkflowPayload): Promise<Execution> {
@@ -24,7 +36,7 @@ async function start(userId: string, workflowId: string, { input }: ExecuteWorkf
         prisma.execution.create({ data: { workflowId, workflowVersion: version, snapshot, input: input ?? undefined } }),
         prisma.workflow.update({ where: { id: workflowId }, data: { lastRunAt: new Date() } }),
     ])
-    startInBackground(execution.id)
+    await enqueueOrUndo(execution.id, () => moveStatus(execution.id, "CANCELLED", { error: { message: QUEUE_DOWN }, finishedAt: new Date() }))
     return execution
 }
 
@@ -68,8 +80,7 @@ const cancel = (userId: string, id: string): Promise<Execution> => move(userId, 
 
 async function resume(userId: string, id: string): Promise<Execution> {
     const execution = await move(userId, id, "RUNNING")
-    // ponytail: a resume while the paused node is still finishing starts a second runner; M12's queue allows one per execution
-    startInBackground(id)
+    await enqueueOrUndo(id, () => moveStatus(id, "PAUSED"))
     return execution
 }
 
