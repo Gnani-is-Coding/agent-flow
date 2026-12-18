@@ -340,20 +340,20 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M12 — Background queues with BullMQ</b></summary>
+<summary><b><s>M12 — Background queues with BullMQ</s></b></summary>
 
 
 **Learn**
-- [ ] Why background jobs: HTTP request shouldn't wait for a 30s workflow
-- [ ] Redis basics (key-value, in-memory, what BullMQ stores there)
-- [ ] BullMQ: Queue, Worker, Job, `attempts`, `backoff`, job events
-- [ ] Fallback: in-memory queue when `REDIS_URL` not set — same interface
+- [x] Why background jobs: HTTP request shouldn't wait for a 30s workflow
+- [x] Redis basics (key-value, in-memory, what BullMQ stores there)
+- [x] BullMQ: Queue, Worker, Job, `attempts`, `backoff`, job events
+- [x] Fallback: in-memory queue when `REDIS_URL` not set — same interface
 
 **Build**
-- [ ] `/execute` now enqueues a job and returns the execution ID immediately
-- [ ] Worker picks it up and runs the orchestrator
-- [ ] Wire pause/cancel to the job
-- [ ] In-memory fallback behind the same interface
+- [x] `/execute` now enqueues a job and returns the execution ID immediately
+- [x] Worker picks it up and runs the orchestrator
+- [x] Wire pause/cancel to the job
+- [x] In-memory fallback behind the same interface
 
 **Done when:** kill the server mid-run with Redis on, restart, and the job continues or retries cleanly.
 
@@ -443,7 +443,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M9 Agents by hand | done |
 | M10 LangGraph | done |
 | M11 Real-time | done |
-| M12 Queues | ☐ |
+| M12 Queues | done |
 | M13 Integrations | ☐ |
 | M14 Pages + polish | ☐ |
 | M15 Ship | ☐ |
