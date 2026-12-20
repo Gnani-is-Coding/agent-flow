@@ -2,6 +2,7 @@ import type { Request, Response } from "express"
 import { Services } from "../services/index.js"
 import { HttpError } from "../helpers/errorHelpers.js"
 import { clearAuthCookies, REFRESH_COOKIE, setAuthCookies } from "../helpers/authCookies.js"
+import { signToken } from "../helpers/tokens.js"
 
 async function register(req: Request, res: Response): Promise<void> {
     const { user, ...tokens } = await Services.auth.register(req.body)
@@ -32,11 +33,17 @@ function logout(_req: Request, res: Response): void {
     clearAuthCookies(res).status(204).end()
 }
 
+function socketToken(req: Request, res: Response): void {
+    if (!req.user) throw new HttpError(401, "Unauthorised")
+    res.status(200).send({ success: true, data: { token: signToken(req.user, "socket") } })
+}
+
 function systemStatus(_req: Request, res: Response): void {
     res.status(200).send({ success: true, data: Services.system.status() })
 }
 
 export const AuthController = {
+    socketToken,
     systemStatus,
     register,
     login,

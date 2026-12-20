@@ -28,6 +28,15 @@ async function cookieFor(tag: string): Promise<{ id: string; cookie: string }> {
     return { id: user.id, cookie: `${ACCESS_COOKIE}=${signToken(user, "access")}` }
 }
 
+function connectWithToken(token: string): Promise<Socket> {
+    const socket = connect(url, { transports: ["websocket"], reconnection: false, forceNew: true, auth: { token } })
+    open.push(socket)
+    return new Promise((resolve, reject) => {
+        socket.once("connect", () => resolve(socket))
+        socket.once("connect_error", reject)
+    })
+}
+
 function connectWith(cookie?: string): Promise<Socket> {
     const socket = connect(url, { transports: ["websocket"], reconnection: false, forceNew: true, extraHeaders: cookie ? { Cookie: cookie } : {} })
     open.push(socket)
@@ -149,3 +158,17 @@ describe("execution socket", () => {
         expect(await socket.emitWithAck(SOCKET_EVENTS.watchExecution, "42")).toEqual({ ok: false, error: "Invalid execution id" })
     })
 })
+
+describe("socket token in the handshake (client and server on different sites)", () => {
+    it("connects with a socket token and no cookie", async () => {
+        const user = await prisma.user.findFirstOrThrow({ where: { email: `${EMAIL_PREFIX}-owner@example.com` } })
+        const socket = await connectWithToken(signToken(user, "socket"))
+        expect(socket.connected).toBe(true)
+    })
+
+    it("refuses an access token passed as a socket token", async () => {
+        const user = await prisma.user.findFirstOrThrow({ where: { email: `${EMAIL_PREFIX}-owner@example.com` } })
+        await expect(connectWithToken(signToken(user, "access"))).rejects.toThrow("Invalid token")
+    })
+})
+
