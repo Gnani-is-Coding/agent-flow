@@ -364,23 +364,23 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M13 — Integrations + OAuth</b></summary>
+<summary><b><s>M13 — Integrations + OAuth</s></b></summary>
 
 
 **Learn**
-- [ ] OAuth 2.0 Authorization Code flow, step by step: start → provider consent → callback with code → exchange for tokens
-- [ ] `state` parameter (CSRF protection), scopes, access vs refresh token, expiry
-- [ ] Encryption at rest: AES-256-GCM with Node `crypto`, IV, auth tag. Why encrypt (not hash) tokens.
-- [ ] One common interface (`baseIntegration.ts`) for all providers
+- [x] OAuth 2.0 Authorization Code flow, step by step: start → provider consent → callback with code → exchange for tokens
+- [x] `state` parameter (CSRF protection), scopes, access vs refresh token, expiry
+- [x] Encryption at rest: AES-256-GCM with Node `crypto`, IV, auth tag. Why encrypt (not hash) tokens.
+- [x] One common interface (`baseIntegration.ts`) for all providers
 
 **Build (in this order)**
-- [ ] `Integration` model + encrypt/decrypt helpers (`CREDENTIAL_ENCRYPTION_KEY`)
-- [ ] `baseIntegration` interface
-- [ ] **Discord** via OAuth2 `webhook.incoming` scope (user picks channel on consent screen; store encrypted webhook URL + tokens), post messages to the webhook → swap the mock handler for real. Disconnect deletes the webhook.
+- [x] `Integration` model + encrypt/decrypt helpers (`CREDENTIAL_ENCRYPTION_KEY`)
+- [x] `baseIntegration` interface
+- [x] **Discord** via OAuth2 `webhook.incoming` scope (user picks channel on consent screen; store encrypted webhook URL + tokens), post messages to the webhook → swap the mock handler for real. Disconnect deletes the webhook.
 - [ ] Auto-refresh expired access tokens: deferred to v2 (Discord webhook URLs never expire; Gmail/Slack need it)
 - [ ] v2 (after M15): Slack → Google Sheets → Gmail, same `baseIntegration` interface
-- [ ] `INTEGRATION_NOT_CONNECTED` / `AUTH_EXPIRED` show up in the timeline
-- [ ] `/integrations` page: status, connect, reconnect, test, enable/disable
+- [x] `INTEGRATION_NOT_CONNECTED` / `AUTH_EXPIRED` show up in the timeline
+- [x] `/integrations` page: status, connect, reconnect, test, enable/disable
 
 **Done when:** a Discord-notify workflow generated from a prompt actually posts a message, and disconnecting Discord makes the next run show `INTEGRATION_NOT_CONNECTED` in the timeline.
 
@@ -394,6 +394,8 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 <summary><b>M14 — Remaining pages + polish</b></summary>
 
 
+- [ ] Live execution view (n8n-style): read-only canvas of the run's snapshot, nodes colored done / running / retrying / failed / waiting / not reached, live over the socket, click a node for output or error; timeline folds below
+- [ ] Stuck runs: on server start, mark RUNNING/RETRYING runs that have no queue job as FAILED
 - [ ] `/settings`: profile, role, API-key status, encryption-key health, logout
 - [ ] `/` landing page
 - [ ] Skeleton loaders, empty states, responsive checks, dark theme
@@ -444,7 +446,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M10 LangGraph | done |
 | M11 Real-time | done |
 | M12 Queues | done |
-| M13 Integrations | ☐ |
+| M13 Integrations | done |
 | M14 Pages + polish | ☐ |
 | M15 Ship | ☐ |
 

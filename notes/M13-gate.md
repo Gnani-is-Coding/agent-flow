@@ -1,0 +1,5 @@
+# M13 Gate
+
+- Passed (3/4 first try, Q4 on the third attempt): the code flow sets a signed state cookie, redirects to Discord, the browser returns to our callback with code + state, and the server swaps code + secret for tokens before encrypting and saving; `state` stops login CSRF, where an attacker's Discord consent gets finished in your browser and linked to your account; a fresh random IV per encryption, because reusing one with the same key breaks GCM's secrecy and tamper check and shows when two stored values are equal; a node's return value is saved as plain JSON in the NODE_COMPLETED log and sent to the timeline and socket, so handlers must never return a decrypted secret
+- Missed at first: thought the consent-screen URL could leak the webhook URL (it's built before the webhook exists and only carries public params), then that Discord checks handler output
+- Deferred: token refresh (Discord webhook URLs never expire; needed for Gmail/Slack in v2), a separate secret per token purpose instead of sharing JWT_SECRET, Slack and Gmail providers
