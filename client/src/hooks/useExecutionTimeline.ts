@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import {
   SOCKET_EVENTS,
   type ApiSuccess,
+  type ExecutionDetail,
   type ExecutionEventPayload,
-  type ExecutionRecord,
   type ExecutionStatus,
   type ExecutionStatusPayload,
   type WatchReply,
+  type WorkflowSnapshot,
 } from "@agentflow/shared";
 import api from "@/lib/api";
 import { getSocket } from "@/lib/socket";
@@ -14,6 +15,7 @@ import { getSocket } from "@/lib/socket";
 interface ExecutionTimeline {
   logs: ExecutionEventPayload[];
   status: ExecutionStatus | null;
+  snapshot: WorkflowSnapshot | null;
   error: string | null;
 }
 
@@ -26,6 +28,7 @@ function mergeLogs(current: ExecutionEventPayload[], incoming: ExecutionEventPay
 export function useExecutionTimeline(executionId: string): ExecutionTimeline {
   const [logs, setLogs] = useState<ExecutionEventPayload[]>([]);
   const [status, setStatus] = useState<ExecutionStatus | null>(null);
+  const [snapshot, setSnapshot] = useState<WorkflowSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,12 +42,13 @@ export function useExecutionTimeline(executionId: string): ExecutionTimeline {
     async function loadHistory(): Promise<void> {
       try {
         const [execution, timeline] = await Promise.all([
-          api.get<ApiSuccess<{ execution: ExecutionRecord }>>(`/executions/${executionId}`),
+          api.get<ApiSuccess<{ execution: ExecutionDetail }>>(`/executions/${executionId}`),
           api.get<ApiSuccess<{ logs: ExecutionEventPayload[] }>>(`/executions/${executionId}/timeline`),
         ]);
         if (cancelled) return;
         setError(null);
         setStatus(execution.data.data.execution.status);
+        setSnapshot(execution.data.data.execution.snapshot);
         addLogs(timeline.data.data.logs);
       } catch {
         if (!cancelled) setError("Couldn't load this execution");
@@ -85,5 +89,5 @@ export function useExecutionTimeline(executionId: string): ExecutionTimeline {
     };
   }, [executionId]);
 
-  return { logs, status, error };
+  return { logs, status, snapshot, error };
 }

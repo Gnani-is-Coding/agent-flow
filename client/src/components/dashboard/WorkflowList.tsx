@@ -5,7 +5,10 @@ import type { WorkflowMeta } from "@agentflow/shared";
 
 interface WorkflowListProps {
   workflows: WorkflowMeta[];
+  emptyText?: string;
 }
+
+const NO_WORKFLOWS_TEXT = "No workflows yet. Create your first one to see it here.";
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["day", 86_400_000],
@@ -22,11 +25,11 @@ function timeAgo(iso: string): string {
   return relativeTime.format(Math.round(diff / size), unit);
 }
 
-export function WorkflowList({ workflows }: WorkflowListProps) {
+export function WorkflowList({ workflows, emptyText = NO_WORKFLOWS_TEXT }: WorkflowListProps) {
   if (workflows.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400">
-        No workflows yet. Create your first one to see it here.
+        {emptyText}
       </p>
     );
   }

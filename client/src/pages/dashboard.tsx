@@ -7,10 +7,12 @@ import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
 import { WorkflowList } from "@/components/dashboard/WorkflowList";
+import { Skeleton, SkeletonRows } from "@/components/Skeleton";
 import { useApi } from "@/hooks/useApi";
 import { ROUTES } from "@/lib/routes";
 
 const RECENT_LIMIT = 5;
+const METRIC_COUNT = 4;
 
 function DashboardContent() {
   const { data: metrics, error: metricsError, request: loadMetrics } = useApi<ApiSuccess<WorkflowDashboard>>("/workflows/dashboard", "get");
@@ -40,9 +42,14 @@ function DashboardContent() {
 
   if (!metrics || !recent) {
     return (
-      <p role="status" className="text-sm text-neutral-500 dark:text-neutral-400">
-        Loading…
-      </p>
+      <div className="flex flex-col gap-8">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
+          {Array.from({ length: METRIC_COUNT }, (_, index) => (
+            <Skeleton key={index} className="h-28 rounded-2xl" />
+          ))}
+        </div>
+        <SkeletonRows rows={RECENT_LIMIT} />
+      </div>
     );
   }
 

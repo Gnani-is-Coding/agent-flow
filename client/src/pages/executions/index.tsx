@@ -4,7 +4,10 @@ import { AuthGuard } from "@/components/AuthGuard";
 import { Button } from "@/components/Button";
 import { ExecutionTable } from "@/components/executions/ExecutionTable";
 import { FormError } from "@/components/FormError";
+import { SkeletonRows } from "@/components/Skeleton";
 import { useExecutions } from "@/hooks/useExecutions";
+
+const SKELETON_ROWS = 6;
 
 const PAGE_BUTTON =
   "rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800";
@@ -25,11 +28,7 @@ function ExecutionsContent() {
   }
 
   if (!items) {
-    return (
-      <p role="status" className="text-sm text-neutral-500 dark:text-neutral-400">
-        Loading…
-      </p>
-    );
+    return <SkeletonRows rows={SKELETON_ROWS} />;
   }
 
   return (

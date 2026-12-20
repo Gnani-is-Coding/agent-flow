@@ -1,4 +1,4 @@
-import { MAX_WORKFLOW_NAME_LENGTH, type ApiSuccess, type ExecutionRecord, type WorkflowRecord } from "@agentflow/shared";
+import { MAX_WORKFLOW_NAME_LENGTH, type ApiSuccess, type ExecutionListItem, type ExecutionRecord, type Paginated, type WorkflowRecord } from "@agentflow/shared";
 import { ReactFlowProvider, type Edge } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import Link from "next/link";
@@ -7,6 +7,8 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import Canvas from "@/components/canvas";
 import ConfigPanel from "@/components/canvas/ConfigPanel";
 import Palette from "@/components/canvas/Palette";
+import { RetryButton, isRetryable } from "@/components/executions/ExecutionTable";
+import { ExecutionStatusBadge } from "@/components/executions/Timeline";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useApi } from "@/hooks/useApi";
 import { useOnline } from "@/hooks/useOnline";
@@ -22,6 +24,7 @@ const AUTOSAVE_DELAY_MS = 1500;
 
 type WorkflowResponse = ApiSuccess<{ workflow: WorkflowRecord }>;
 type ExecutionResponse = ApiSuccess<{ execution: ExecutionRecord }>;
+type ExecutionListResponse = ApiSuccess<Paginated<ExecutionListItem>>;
 
 const graphKey = (nodes: CanvasNode[], edges: Edge[]): string => JSON.stringify([
     nodes.map(({ id, position, data }) => [id, position, data]),
@@ -52,6 +55,13 @@ export default function WorkflowEditor() {
         `${WORKFLOWS_API}/${workflow?.id}/execute`,
         "post",
     );
+
+    const hasWorkflow = Boolean(workflow?.id);
+    const { data: lastRunData, error: lastRunError, request: loadLastRun } = useApi<ExecutionListResponse>(
+        `/executions?workflowId=${workflow?.id ?? ""}&limit=1`,
+        "get",
+    );
+    const lastRun = lastRunData?.data.items[0] ?? null;
 
     const isNew = routeId === NEW_WORKFLOW_ID;
     const isSaving = isCreating || isUpdating;
@@ -88,6 +98,10 @@ export default function WorkflowEditor() {
     };
 
     const isMounted = useRef(true);
+
+    useEffect(() => {
+        if (hasWorkflow) void loadLastRun();
+    }, [hasWorkflow, loadLastRun]);
 
     const handleSave = async (): Promise<void> => {
         const { workflow: current, name: title, nodes, edges } = useWorkflowStore.getState();
@@ -183,8 +197,8 @@ export default function WorkflowEditor() {
 
     return (
         <div className="flex h-screen flex-col bg-neutral-50 dark:bg-neutral-950">
-            <header className="flex shrink-0 items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
-                <div className="flex items-center gap-3">
+            <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
+                <div className="flex flex-wrap items-center gap-3">
                     <Link
                         href={ROUTES.dashboard}
                         className="rounded-lg px-2 py-1 text-sm text-neutral-600 transition hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
@@ -213,7 +227,16 @@ export default function WorkflowEditor() {
                         </span>
                     )}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                    {lastRun && (
+                        <div className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400">
+                            <Link href={`${ROUTES.executions}/${lastRun.id}`} className="flex items-center gap-2 hover:underline">
+                                Last run <ExecutionStatusBadge status={lastRun.status} />
+                            </Link>
+                            {isRetryable(lastRun.status) && <RetryButton executionId={lastRun.id} />}
+                        </div>
+                    )}
+                    {lastRunError && <p className="text-xs text-red-600 dark:text-red-400">{lastRunError}</p>}
                     {saveError && <p className="text-sm text-red-600 dark:text-red-400">{saveError}</p>}
                     <button
                         type="button"
