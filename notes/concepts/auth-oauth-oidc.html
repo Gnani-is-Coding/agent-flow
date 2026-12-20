@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAuth, OIDC, SSO: who you are vs what an app may do</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f6f5f1, #15161a);
+    --panel: light-dark(#ffffff, #1d1f24);
+    --sunk: light-dark(#eeece6, #24272d);
+    --ink: light-dark(#1b1c1f, #e9e9ec);
+    --muted: light-dark(#62656c, #9b9ea7);
+    --line: light-dark(#d8d5cd, #343740);
+    --accent: light-dark(#2b55c8, #8ea9ff);
+    --accent-bg: light-dark(#e6ecfb, #1c2740);
+    --ok: light-dark(#1a7245, #62d39a);
+    --ok-bg: light-dark(#e2f3e9, #15301f);
+    --warn: light-dark(#8f5400, #f1b65a);
+    --warn-bg: light-dark(#fbf0d9, #36290f);
+    --bad: light-dark(#a3261f, #ff8a80);
+    --bad-bg: light-dark(#fbe4e2, #3a1b19);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-size: 1.25rem; margin: 52px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.02rem; margin: 24px 0 8px; }
+  p, li { max-width: 70ch; }
+  p { margin: 0 0 12px; }
+  .lede { color: var(--muted); }
+  code, pre { font-family: var(--mono); font-size: 0.88em; }
+  code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; line-height: 1.5; margin: 0 0 12px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.9rem; margin: 18px 0 0; }
+  nav a { color: var(--accent); text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; }
+  .card p:last-child { margin-bottom: 0; }
+  .tag { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.9rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { background: var(--sunk); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  .note { padding: 10px 14px; border-radius: 8px; margin: 12px 0; border-left: 4px solid var(--warn); background: var(--warn-bg); }
+  .note.ok { border-color: var(--ok); background: var(--ok-bg); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  button {
+    font: inherit; font-size: 0.86rem; padding: 7px 11px; border-radius: 6px; cursor: pointer;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+  }
+  button:hover { border-color: var(--accent); }
+  button[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .answer { background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; min-height: 96px; }
+  .answer .pick { font-weight: 700; color: var(--accent); }
+
+  /* code flow stepper */
+  .lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-width: 640px; }
+  .lane { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 150px; transition: border-color .2s, background .2s; }
+  .lane.active { border-color: var(--accent); background: var(--accent-bg); }
+  .lane .tag { margin-bottom: 6px; }
+  .lane .what { font-family: var(--mono); font-size: 0.8rem; white-space: pre-wrap; word-break: break-word; }
+  .stepinfo { margin: 12px 0; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .stepinfo b { color: var(--accent); }
+  .secret { color: var(--bad); font-weight: 600; }
+  .safe { color: var(--ok); font-weight: 600; }
+
+  /* state attack */
+  .verdict { margin-top: 10px; padding: 10px 14px; border-radius: 8px; font-weight: 600; }
+  .verdict.bad { background: var(--bad-bg); color: var(--bad); }
+  .verdict.good { background: var(--ok-bg); color: var(--ok); }
+
+  /* crypto demo */
+  .field { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  input[type="text"] { font: inherit; font-family: var(--mono); font-size: 0.88rem; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); min-width: 260px; flex: 1; }
+  .out { font-family: var(--mono); font-size: 0.8rem; word-break: break-all; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; min-height: 2.4em; }
+  .out .iv { color: var(--accent); } .out .tg { color: var(--warn); } .out .dt { color: var(--ok); }
+  .legend { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
+  .legend span { font-family: var(--mono); }
+
+  /* timeline */
+  .timeline { position: relative; height: 70px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 10px 0 6px; min-width: 640px; }
+  .bar { position: absolute; top: 12px; height: 18px; border-radius: 4px; font-size: 0.72rem; color: #fff; padding: 1px 6px; white-space: nowrap; overflow: hidden; }
+  .bar.acc { background: var(--accent); }
+  .bar.ref { background: var(--ok); top: 40px; }
+  .tick { position: absolute; bottom: -18px; font-size: 0.7rem; color: var(--muted); transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<main>
+<h1>OAuth, OIDC, SSO: “who are you?” vs “what may this app do?”</h1>
+<p class="lede">Most confusion comes from mixing two different questions. Each name below answers one of them, or is a way of using the answers. After that, the five M13 lessons so far.</p>
+<nav>
+  <a href="#two-questions">Two questions</a>
+  <a href="#terms">The terms</a>
+  <a href="#compare">Side by side</a>
+  <a href="#which">Which one when</a>
+  <a href="#mixups">Common mix-ups</a>
+  <a href="#l1">Lesson 1: code flow</a>
+  <a href="#l2">Lesson 2: state</a>
+  <a href="#l3">Lesson 3: encryption</a>
+  <a href="#l4">Lesson 4: refresh</a>
+  <a href="#l5">Lesson 5: one interface</a>
+  <a href="#ours">In agent-flow</a>
+</nav>
+
+<h2 id="two-questions">Two questions</h2>
+<div class="two">
+  <div class="card">
+    <div class="tag">Authentication (authn)</div>
+    <h3>Who are you?</h3>
+    <p>Proving identity. Result: “this is user 42, gnani@…”.</p>
+    <p>Hotel analogy: showing your passport at the front desk.</p>
+  </div>
+  <div class="card">
+    <div class="tag">Authorization (authz)</div>
+    <h3>What may this app do?</h3>
+    <p>Granting limited permission. Result: “this app may post to channel #alerts”.</p>
+    <p>Hotel analogy: the key card that opens only room 214 until Friday.</p>
+  </div>
+</div>
+<p><b>OAuth 2.0</b> answers the second question. <b>OIDC</b> adds the first one on top of OAuth. <b>SSO</b> is an experience built from the first one.</p>
+
+<h2 id="terms">The terms</h2>
+<div class="two">
+  <div class="card">
+    <div class="tag">Authorization protocol</div>
+    <h3>OAuth 2.0</h3>
+    <p>A user lets <i>your app</i> act on their account at <i>another service</i>, with limited scopes, without giving you their password.</p>
+    <p>You get an <b>access token</b> (and often a refresh token). It says “allowed to do X”, not reliably “this is person Y”.</p>
+    <p>Example: agent-flow posting to your Discord.</p>
+  </div>
+  <div class="card">
+    <div class="tag">Authentication on top of OAuth</div>
+    <h3>OIDC (OpenID Connect)</h3>
+    <p>The same redirect-and-code dance, plus scope <code>openid</code>. Besides the access token you get an <b>ID token</b>: a signed JWT saying who logged in (<code>sub</code>, <code>email</code>), for which app (<code>aud</code>), from which provider (<code>iss</code>), until when (<code>exp</code>).</p>
+    <p>Example: “Sign in with Google”.</p>
+  </div>
+  <div class="card">
+    <div class="tag">An experience, not a protocol</div>
+    <h3>SSO (single sign-on)</h3>
+    <p>Log in once at one place (the <b>identity provider</b>, e.g. Google Workspace, Okta, Azure AD), then get into many apps without logging in again.</p>
+    <p>Built with <b>OIDC</b> (modern) or <b>SAML</b> (older, enterprise).</p>
+  </div>
+  <div class="card">
+    <div class="tag">Older SSO protocol</div>
+    <h3>SAML 2.0</h3>
+    <p>Does the same job as OIDC for SSO, using signed XML “assertions” posted through the browser. Common in big companies and older enterprise tools.</p>
+    <p>Pick it only when a customer’s identity provider demands it.</p>
+  </div>
+  <div class="card">
+    <div class="tag">A token format</div>
+    <h3>JWT</h3>
+    <p>Not a way to log in: a signed JSON package. Our own login cookies are JWTs; OIDC ID tokens are JWTs; OAuth access tokens may or may not be.</p>
+  </div>
+  <div class="card">
+    <div class="tag">OAuth add-on</div>
+    <h3>PKCE</h3>
+    <p>For apps that can’t keep a client secret (mobile apps, browser-only apps). The app makes a random <code>code_verifier</code>, sends its hash at the start, and the verifier at the swap, so a stolen code is useless. Now recommended for every client, servers included.</p>
+  </div>
+  <div class="card">
+    <div class="tag">Your own login</div>
+    <h3>Sessions / cookies</h3>
+    <p>Email + password checked by your own server, then a session ID or JWT in a cookie. What agent-flow uses today (access + refresh cookies from M3).</p>
+  </div>
+  <div class="card">
+    <div class="tag">No user involved</div>
+    <h3>API keys / client credentials</h3>
+    <p>Server-to-server. An <b>API key</b> is a long-lived shared secret. OAuth’s <b>client credentials</b> grant swaps client ID + secret for a short-lived token, with no user and no browser.</p>
+  </div>
+</div>
+
+<h2 id="compare">Side by side</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th></th><th>Answers</th><th>You get</th><th>Typical use</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td><b>Own sessions</b></td><td>Who are you (with your own password store)</td><td>Session cookie / JWT</td><td>Your app’s own login</td><td>agent-flow login</td></tr>
+    <tr><td><b>OAuth 2.0</b></td><td>What may this app do on the user’s account</td><td>Access token (+ refresh)</td><td>Call another service’s API for the user</td><td>Post to Discord, read Google Sheets</td></tr>
+    <tr><td><b>OIDC</b></td><td>Who are you (proved by another provider)</td><td>ID token (+ access token)</td><td>“Sign in with …”, modern SSO</td><td>Sign in with Google / GitHub</td></tr>
+    <tr><td><b>SAML</b></td><td>Who are you (enterprise)</td><td>Signed XML assertion</td><td>Enterprise SSO into older tools</td><td>Company Okta into Salesforce</td></tr>
+    <tr><td><b>SSO</b></td><td>(goal) log in once, use many apps</td><td>Whatever OIDC/SAML gives</td><td>Companies with many internal tools</td><td>One Google Workspace login for Slack, Jira, …</td></tr>
+    <tr><td><b>API key / client credentials</b></td><td>Which program is calling</td><td>Key / short-lived token</td><td>Server-to-server, no user</td><td>Our server calling OpenRouter</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="which">Which one when</h2>
+<p>Pick a situation:</p>
+<div class="buttons" id="which-buttons" role="group" aria-label="Situations"></div>
+<div class="answer" id="which-answer" aria-live="polite"><span class="lede">Choose a situation above.</span></div>
+
+<h2 id="mixups">Common mix-ups</h2>
+<ul>
+  <li><b>“Log in with OAuth.”</b> Plain OAuth is not login: an access token proves “someone allowed this app”, not who is sitting at the keyboard. For login, use OIDC and check the ID token (signature, <code>aud</code>, <code>iss</code>, <code>exp</code>, <code>nonce</code>).</li>
+  <li><b>“SSO vs OIDC.”</b> Not rivals. SSO is the goal; OIDC (or SAML) is how you get there.</li>
+  <li><b>“JWT auth.”</b> JWT is a format. The real question is still who issued it and what it proves.</li>
+  <li><b>“The implicit flow is simpler.”</b> It put tokens straight into the browser URL. It is deprecated; use the code flow with PKCE.</li>
+  <li><b>“Store the token hashed, like a password.”</b> Hashes can’t be reversed, but you must send the token back to the provider. Encrypt it instead (lesson 3).</li>
+</ul>
+
+<h2 id="l1">Lesson 1: the authorization code flow</h2>
+<p>Step through what happens when you click <b>Connect Discord</b>. Watch which lane is active and what crosses it. Anything that passes through the browser is treated as public.</p>
+<div class="buttons">
+  <button type="button" id="flow-back">Back</button>
+  <button type="button" id="flow-next">Next</button>
+  <span class="lede" id="flow-count" aria-live="polite"></span>
+</div>
+<div class="scroll">
+  <div class="lanes">
+    <div class="lane" id="lane-browser"><div class="tag">Browser</div><div class="what"></div></div>
+    <div class="lane" id="lane-server"><div class="tag">Our server</div><div class="what"></div></div>
+    <div class="lane" id="lane-provider"><div class="tag">Discord</div><div class="what"></div></div>
+  </div>
+</div>
+<div class="stepinfo" id="flow-info" aria-live="polite"></div>
+<div class="scroll">
+<table>
+  <thead><tr><th>Piece</th><th>Secret?</th><th>Where it lives</th><th>Job</th></tr></thead>
+  <tbody>
+    <tr><td>Client ID</td><td class="safe">no</td><td>URL, code, anywhere</td><td>Our app’s public name at Discord</td></tr>
+    <tr><td>Client secret</td><td class="secret">yes</td><td>Server <code>.env</code> only</td><td>Our app’s password at Discord, used only in the server-to-server swap</td></tr>
+    <tr><td>Code</td><td>short-lived</td><td>Browser URL, once</td><td>One-time ticket; worthless without the secret, valid a few minutes, only for the same <code>redirect_uri</code></td></tr>
+    <tr><td>Access token</td><td class="secret">yes</td><td>Our DB, encrypted</td><td>The actual key, limited to the scopes the user approved</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="l2">Lesson 2: the <code>state</code> parameter</h2>
+<p>The callback is a plain URL anyone can send a logged-in user to. An attacker connects <i>their</i> Discord server, stops before the callback, and tricks you into opening <code>/callback?code=ATTACKER_CODE</code>. Without a check, your account ends up linked to their server, and your workflows post into it. This is CSRF.</p>
+<div class="buttons" role="group" aria-label="State check">
+  <button type="button" id="state-off" aria-pressed="true">Server without a state check</button>
+  <button type="button" id="state-on" aria-pressed="false">Server with a state check</button>
+</div>
+<pre id="state-trace"></pre>
+<div id="state-verdict" class="verdict bad" aria-live="polite"></div>
+<p>Rules: the state is <b>random</b> (a user ID can be guessed), lives in the user’s <b>own cookie</b>, and is <b>deleted after one use</b> so a leaked callback URL can’t be replayed.</p>
+
+<h2 id="l3">Lesson 3: encrypting tokens at rest (AES-256-GCM)</h2>
+<p>This demo runs real AES-256-GCM in your browser (Web Crypto), the same as your <code>encrypt.ts</code> toy. A new key is made when the page loads.</p>
+<div class="field">
+  <input type="text" id="plain" value="my-discord-token" aria-label="Text to encrypt">
+  <button type="button" id="enc">Encrypt</button>
+  <button type="button" id="enc2">Encrypt again</button>
+</div>
+<div class="legend"><span class="iv">iv</span> . <span class="tg">tag</span> . <span class="dt">data</span> (base64url)</div>
+<div class="out" id="c1" aria-live="polite"></div>
+<div class="out" id="c2" aria-live="polite"></div>
+<div class="buttons">
+  <button type="button" id="dec" disabled>Decrypt first</button>
+  <button type="button" id="tamper" disabled>Change one character, then decrypt</button>
+</div>
+<div class="out" id="decout" aria-live="polite"></div>
+<div class="scroll">
+<table>
+  <thead><tr><th>Part</th><th>Size</th><th>Secret?</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>Key</td><td>32 bytes</td><td class="secret">yes, <code>.env</code></td><td>Locks and unlocks. Kept away from the database, so a stolen backup is useless.</td></tr>
+    <tr><td>IV</td><td>12 bytes</td><td class="safe">no, stored with the data</td><td>Fresh random value every time: same token never looks the same twice. Reusing an IV with the same key in GCM can leak data and allow forgeries.</td></tr>
+    <tr><td>Auth tag</td><td>16 bytes</td><td class="safe">no, stored with the data</td><td>Recomputed on decrypt; any change to iv, tag or data makes decryption fail instead of returning garbage.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="l4">Lesson 4: access token vs refresh token</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th></th><th>Access token</th><th>Refresh token</th></tr></thead>
+  <tbody>
+    <tr><td>Used for</td><td>Every API call</td><td>Only to get a new access token</td></tr>
+    <tr><td>Lifetime</td><td>Short (Discord: about 7 days)</td><td>Long, until the user disconnects</td></tr>
+    <tr><td>Exposure</td><td>High: travels with every request</td><td>Low: sent only to the token endpoint</td></tr>
+    <tr><td>If leaked</td><td>Short window</td><td>Attacker can keep minting access tokens</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="scroll">
+  <div class="timeline" aria-hidden="true">
+    <div class="bar acc" style="left:2%;width:30%">access #1</div>
+    <div class="bar acc" style="left:32%;width:30%">access #2</div>
+    <div class="bar acc" style="left:62%;width:30%">access #3</div>
+    <div class="bar ref" style="left:2%;width:30%">refresh R1</div>
+    <div class="bar ref" style="left:32%;width:30%">R2</div>
+    <div class="bar ref" style="left:62%;width:30%">R3</div>
+    <div class="tick" style="left:31%">refresh 1 min early</div>
+    <div class="tick" style="left:61%">refresh 1 min early</div>
+  </div>
+</div>
+<p style="margin-top:28px">Two rules from the check questions:</p>
+<ul>
+  <li><b>Refresh about a minute early.</b> A token valid when checked may be expired when the request reaches the provider (travel time, retries, clock differences).</li>
+  <li><b>One refresh at a time per connection.</b> If two runs refresh with R1 at once, the first gets R2 and R1 is cancelled; the second fails with <code>AUTH_EXPIRED</code>, and some providers then cancel everything as suspected theft.</li>
+</ul>
+
+<h2 id="l5">Lesson 5: one interface for every provider</h2>
+<pre>interface Integration {
+    provider: "discord"                                   // v2: "slack" | "googleSheets" | "gmail"
+    authorizeUrl(state: string): string                   // where Connect sends the browser
+    exchangeCode(code: string): Promise&lt;Connection&gt;       // callback: code to tokens
+    refresh(connection: Connection): Promise&lt;Connection&gt;  // lesson 4
+}</pre>
+<p>Routes, encryption and the refresh lock only talk to this interface. Adding Slack means one new provider file plus its own node handler (<code>slackMessage</code>), and nothing else changes.</p>
+
+<h2 id="ours">How this maps to agent-flow</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th>Feature</th><th>What it uses</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>Logging in to agent-flow</td><td>Own sessions (JWT in cookies)</td><td>Built in M3; we own the users</td></tr>
+    <tr><td>Connect Discord (M13)</td><td>OAuth 2.0 code flow + state</td><td>We need permission to post, not to know who you are at Discord</td></tr>
+    <tr><td>Calling OpenRouter / Gemini</td><td>API key</td><td>Server-to-server, no user involved</td></tr>
+    <tr><td>“Sign in with Google” (not planned)</td><td>Would be OIDC</td><td>Then Google proves identity instead of our password table</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note ok">One-line summary: <b>OAuth</b> = a key to do things, <b>OIDC</b> = a signed ID card on top of OAuth, <b>SSO</b> = one ID card for many doors, <b>SAML</b> = the older ID card, <b>JWT</b> = the envelope many of them use.</div>
+</main>
+
+<script>
+const situations = [
+  { label: "Users log in to my app with Google/GitHub", pick: "OIDC (code flow + PKCE)", why: "You need to know who the person is, proved by the provider. Verify the ID token's signature, aud, iss, exp and nonce. Use the provider's library or a well-known auth library rather than hand-rolling it." },
+  { label: "My app acts on the user's Discord/Gmail/Sheets", pick: "OAuth 2.0 authorization code flow (+ state, + PKCE)", why: "You need permission to call their API, not proof of identity. Request the smallest scopes, encrypt the tokens, refresh before expiry. This is M13." },
+  { label: "Employees log in once to all our internal tools", pick: "SSO through OIDC (SAML if the identity provider requires it)", why: "Put a single identity provider (Okta, Google Workspace, Azure AD) in front of every tool. New tools: OIDC. Older enterprise tools often only speak SAML." },
+  { label: "Selling to a big company that demands 'SAML SSO'", pick: "SAML 2.0 (often alongside OIDC)", why: "Their identity provider decides. Most teams add it through an auth service rather than parsing signed XML themselves." },
+  { label: "Mobile app or browser-only app, no backend", pick: "OAuth/OIDC code flow with PKCE", why: "It can't hide a client secret, so PKCE's one-time verifier replaces it. Never use the deprecated implicit flow." },
+  { label: "My server calls another service, no user involved", pick: "API key or OAuth client credentials", why: "No person to ask for consent. Keep the key in env vars, rotate it, and prefer short-lived client-credential tokens when the service offers them." },
+  { label: "Our own email + password accounts", pick: "Own sessions (what agent-flow does)", why: "Hash passwords (bcrypt), keep short-lived access cookies plus a refresh cookie, httpOnly, sameSite. Simple when you own the user list." },
+];
+const whichButtons = document.getElementById("which-buttons");
+const whichAnswer = document.getElementById("which-answer");
+situations.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = s.label;
+  b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", () => {
+    whichButtons.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    whichAnswer.innerHTML = "";
+    const pick = document.createElement("div");
+    pick.className = "pick";
+    pick.textContent = s.pick;
+    const why = document.createElement("p");
+    why.style.margin = "6px 0 0";
+    why.textContent = s.why;
+    whichAnswer.append(pick, why);
+  });
+  whichButtons.append(b);
+});
+
+const steps = [
+  { lane: "browser", browser: "click Connect", server: "", provider: "", info: "<b>1.</b> You click <b>Connect Discord</b> on /integrations. You are logged in to agent-flow." },
+  { lane: "server", browser: "GET /integrations/discord/start", server: "state = random\nset cookie oauth_state\nredirect to Discord", provider: "", info: "<b>2.</b> Our server makes a random <b>state</b>, stores it in your cookie, and redirects you to Discord with <code>client_id</code>, <code>scope</code>, <code>redirect_uri</code> and <code>state</code>. All of these are public." },
+  { lane: "provider", browser: "discord.com/oauth2/authorize?\nclient_id=..&scope=..&state=..", server: "", provider: "consent screen:\n'Allow AgentFlow to post\nin #alerts?'", info: "<b>3.</b> You log in <i>at Discord</i> (your password never touches our app) and approve the scopes." },
+  { lane: "browser", browser: "redirected to\n/callback?code=abc123&state=..", server: "", provider: "issues one-time code", info: "<b>4.</b> Discord sends your browser back to our <code>redirect_uri</code> with a one-time <b>code</b> and the same <b>state</b>. This is the <span class='safe'>browser leg</span>: only a short-lived ticket travels here." },
+  { lane: "server", browser: "", server: "state === cookie?\ndelete cookie", provider: "", info: "<b>5.</b> Our server checks the state against your cookie (lesson 2), then deletes the cookie." },
+  { lane: "provider", browser: "", server: "POST /oauth2/token\ncode + client_secret", provider: "checks code, secret,\nredirect_uri", info: "<b>6.</b> The <span class='secret'>server leg</span>: our server sends the code plus the <span class='secret'>client secret</span> directly to Discord. No browser involved." },
+  { lane: "server", browser: "", server: "access + refresh token\nencrypt, save", provider: "returns tokens", info: "<b>7.</b> Discord returns the <b>access token</b> and <b>refresh token</b>. We encrypt them (lesson 3) and save them." },
+  { lane: "browser", browser: "/integrations?connected=discord", server: "redirect", provider: "", info: "<b>8.</b> You land back on the page, now showing Discord as connected. The tokens never reached the browser." },
+];
+let step = 0;
+const lanes = { browser: document.getElementById("lane-browser"), server: document.getElementById("lane-server"), provider: document.getElementById("lane-provider") };
+function renderFlow() {
+  const s = steps[step];
+  for (const [name, el] of Object.entries(lanes)) {
+    el.classList.toggle("active", s.lane === name);
+    el.querySelector(".what").textContent = s[name];
+  }
+  document.getElementById("flow-info").innerHTML = s.info;
+  document.getElementById("flow-count").textContent = `Step ${step + 1} of ${steps.length}`;
+  document.getElementById("flow-back").disabled = step === 0;
+  document.getElementById("flow-next").disabled = step === steps.length - 1;
+}
+document.getElementById("flow-back").addEventListener("click", () => { step = Math.max(0, step - 1); renderFlow(); });
+document.getElementById("flow-next").addEventListener("click", () => { step = Math.min(steps.length - 1, step + 1); renderFlow(); });
+renderFlow();
+
+const traces = {
+  off: { text: `attacker  Connect in their own account, authorizes THEIR server
+          copies /callback?code=ATTACKER_CODE&state=XYZ, does not open it
+victim    is tricked into opening that link while logged in
+server    no state check, swaps ATTACKER_CODE for tokens
+          saves them on the VICTIM's account`, verdict: "Victim's workflows now post into the attacker's Discord server.", cls: "bad" },
+  on: { text: `attacker  Connect in their own account, authorizes THEIR server
+          copies /callback?code=ATTACKER_CODE&state=XYZ, does not open it
+victim    is tricked into opening that link while logged in
+server    victim's cookie holds state=K7Q (or nothing)
+          XYZ !== K7Q, rejects with 400, code never swapped`, verdict: "Attack blocked: the attacker can't know the victim's random state.", cls: "good" },
+};
+function renderState(mode) {
+  document.getElementById("state-off").setAttribute("aria-pressed", String(mode === "off"));
+  document.getElementById("state-on").setAttribute("aria-pressed", String(mode === "on"));
+  document.getElementById("state-trace").textContent = traces[mode].text;
+  const v = document.getElementById("state-verdict");
+  v.textContent = traces[mode].verdict;
+  v.className = `verdict ${traces[mode].cls}`;
+}
+document.getElementById("state-off").addEventListener("click", () => renderState("off"));
+document.getElementById("state-on").addEventListener("click", () => renderState("on"));
+renderState("off");
+
+const b64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+const TAG_BYTES = 16;
+let keyPromise = null;
+let firstStored = "";
+function show(el, stored) {
+  const [iv, tag, data] = stored.split(".");
+  el.innerHTML = "";
+  for (const [cls, part, dot] of [["iv", iv, "."], ["tg", tag, "."], ["dt", data, ""]]) {
+    const span = document.createElement("span");
+    span.className = cls;
+    span.textContent = part;
+    el.append(span, dot);
+  }
+}
+async function encrypt(text) {
+  const key = await keyPromise;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text)));
+  const data = sealed.slice(0, sealed.length - TAG_BYTES);
+  const tag = sealed.slice(sealed.length - TAG_BYTES);
+  return [iv, tag, data].map(b64u).join(".");
+}
+async function decrypt(stored) {
+  const key = await keyPromise;
+  const [iv, tag, data] = stored.split(".").map(fromB64u);
+  const sealed = new Uint8Array(data.length + tag.length);
+  sealed.set(data);
+  sealed.set(tag, data.length);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, sealed));
+}
+const decout = document.getElementById("decout");
+if (window.crypto?.subtle) {
+  keyPromise = crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  document.getElementById("enc").addEventListener("click", async () => {
+    firstStored = await encrypt(document.getElementById("plain").value);
+    show(document.getElementById("c1"), firstStored);
+    document.getElementById("c2").textContent = "";
+    decout.textContent = "";
+    document.getElementById("dec").disabled = false;
+    document.getElementById("tamper").disabled = false;
+  });
+  document.getElementById("enc2").addEventListener("click", async () => {
+    show(document.getElementById("c2"), await encrypt(document.getElementById("plain").value));
+  });
+  document.getElementById("dec").addEventListener("click", async () => {
+    decout.textContent = `decrypted: ${await decrypt(firstStored)}`;
+  });
+  document.getElementById("tamper").addEventListener("click", async () => {
+    const parts = firstStored.split(".");
+    const d = parts[2];
+    const mid = Math.floor(d.length / 2);
+    parts[2] = d.slice(0, mid) + (d[mid] === "A" ? "B" : "A") + d.slice(mid + 1);
+    try {
+      decout.textContent = `decrypted: ${await decrypt(parts.join("."))}`;
+    } catch {
+      decout.textContent = "decryption failed: the auth tag no longer matches, so nothing is returned (Node says: Unsupported state or unable to authenticate data)";
+    }
+  });
+} else {
+  decout.textContent = "This browser blocks Web Crypto here. Open the file in Chrome, or run server/src/toys/crypto/encrypt.ts instead.";
+  document.getElementById("enc").disabled = true;
+  document.getElementById("enc2").disabled = true;
+}
+</script>
+</body>
+</html>

@@ -376,8 +376,8 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 **Build (in this order)**
 - [ ] `Integration` model + encrypt/decrypt helpers (`CREDENTIAL_ENCRYPTION_KEY`)
 - [ ] `baseIntegration` interface
-- [ ] **Discord** via OAuth2 "add bot to server" flow (start + callback, store guild ID + encrypted tokens), then post messages with the bot token → swap the mock handler for real
-- [ ] Auto-refresh expired Discord access tokens
+- [ ] **Discord** via OAuth2 `webhook.incoming` scope (user picks channel on consent screen; store encrypted webhook URL + tokens), post messages to the webhook → swap the mock handler for real. Disconnect deletes the webhook.
+- [ ] Auto-refresh expired access tokens: deferred to v2 (Discord webhook URLs never expire; Gmail/Slack need it)
 - [ ] v2 (after M15): Slack → Google Sheets → Gmail, same `baseIntegration` interface
 - [ ] `INTEGRATION_NOT_CONNECTED` / `AUTH_EXPIRED` show up in the timeline
 - [ ] `/integrations` page: status, connect, reconnect, test, enable/disable
