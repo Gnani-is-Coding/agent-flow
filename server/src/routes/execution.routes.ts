@@ -21,4 +21,6 @@ ExecutionRouter.post("/:id/resume", ExecutionController.resume)
 
 ExecutionRouter.post("/:id/cancel", ExecutionController.cancel)
 
+ExecutionRouter.post("/:id/retry", ExecutionController.retry)
+
 export default ExecutionRouter

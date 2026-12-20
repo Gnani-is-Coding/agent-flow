@@ -19,6 +19,7 @@ export interface User {
     name: string
     email: string
     role: Role
+    createdAt: string
 }
 
 // dates are ISO strings: this is the JSON the API sends, not the database row

@@ -41,4 +41,8 @@ export const ExecutionController = {
     pause: control("pause"),
     resume: control("resume"),
     cancel: control("cancel"),
+    retry: async (req: Request, res: Response): Promise<void> => {
+        const execution = await Services.execution.retry(userIdOf(req), executionIdOf(req))
+        res.status(202).send({ success: true, data: { execution } })
+    },
 }

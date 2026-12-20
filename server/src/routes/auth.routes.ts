@@ -13,6 +13,8 @@ AuthRouter.post("/login", credentialsLimiter, validate(loginSchema), Controllers
 
 AuthRouter.get("/me", auth, Controllers.AuthController.me)
 
+AuthRouter.get("/system-status", auth, Controllers.AuthController.systemStatus)
+
 AuthRouter.post("/rotate", Controllers.AuthController.rotate)
 
 AuthRouter.post("/logout", Controllers.AuthController.logout)

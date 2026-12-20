@@ -115,6 +115,24 @@ describe("execution queue on Redis", () => {
     }, 15_000)
 })
 
+describe("queued execution ids", () => {
+    it("lists a run while its job is still going on Redis", async () => {
+        let release: (() => void) | null = null
+        const q = useQueue(() => new Promise<void>((resolve) => { release = resolve }))
+        const id = await runningExecution()
+        await q.enqueue(id)
+
+        await waitUntil(() => release !== null)
+        expect((await q.queuedExecutionIds()).has(id)).toBe(true)
+        release!()
+        await waitUntil(async () => !(await q.queuedExecutionIds()).has(id))
+    })
+
+    it("lists nothing without Redis, because memory doesn't survive a restart", async () => {
+        expect((await useQueue(async () => {}, false).queuedExecutionIds()).size).toBe(0)
+    })
+})
+
 describe("execution queue without Redis", () => {
     it("runs the execution in this process", async () => {
         const runs: string[] = []

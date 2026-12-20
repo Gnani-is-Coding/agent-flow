@@ -3,6 +3,7 @@ import { execution } from "./execution.service.js"
 import { generation } from "./generation/generate.js"
 import { integration } from "./integration.service.js"
 import { notification } from "./notification.service.js"
+import { system } from "./system.service.js"
 import { workflow } from "./workflow.service.js"
 
 export const Services = {
@@ -12,4 +13,5 @@ export const Services = {
     execution,
     notification,
     integration,
+    system,
 }
