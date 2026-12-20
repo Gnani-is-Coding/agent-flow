@@ -391,15 +391,15 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M14 — Remaining pages + polish</b></summary>
+<summary><b><s>M14 — Remaining pages + polish</s></b></summary>
 
 
-- [ ] Live execution view (n8n-style): read-only canvas of the run's snapshot, nodes colored done / running / retrying / failed / waiting / not reached, live over the socket, click a node for output or error; timeline folds below
-- [ ] Stuck runs: on server start, mark RUNNING/RETRYING runs that have no queue job as FAILED
-- [ ] `/settings`: profile, role, API-key status, encryption-key health, logout
-- [ ] `/` landing page
-- [ ] Skeleton loaders, empty states, responsive checks, dark theme
-- [ ] Retry execution from `/executions` and the editor
+- [x] Live execution view (n8n-style): read-only canvas of the run's snapshot, nodes colored done / running / retrying / failed / waiting / not reached, live over the socket, click a node for output or error; timeline folds below
+- [x] Stuck runs: on server start, mark RUNNING/RETRYING runs that have no queue job as FAILED
+- [x] `/settings`: profile, role, API-key status, encryption-key health, logout
+- [x] `/` landing page
+- [x] Skeleton loaders, empty states, responsive checks, dark theme
+- [x] Retry execution from `/executions` and the editor
 
 **Done when:** every page in the spec works on a phone-width screen.
 
@@ -447,7 +447,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M11 Real-time | done |
 | M12 Queues | done |
 | M13 Integrations | done |
-| M14 Pages + polish | ☐ |
+| M14 Pages + polish | done |
 | M15 Ship | ☐ |
 
 
