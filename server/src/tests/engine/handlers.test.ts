@@ -68,6 +68,20 @@ describe("discordMessage", () => {
     })
 })
 
+describe("discordMessage with a revoked webhook", () => {
+    afterEach(() => {
+        vi.restoreAllMocks()
+        vi.unstubAllGlobals()
+    })
+
+    it("fails as AUTH_EXPIRED, which is not retried", async () => {
+        vi.spyOn(integration, "getConnection").mockResolvedValue({ accessToken: "a", webhookUrl: "https://discord.com/api/webhooks/1/t" })
+        vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ message: "Invalid Webhook Token" }), { status: 401 })))
+        const error = await handlers.discordMessage({ message: "hi" }, null, CONTEXT).catch((e: unknown) => e)
+        expect(classifyError(error)).toBe("AUTH_EXPIRED")
+    })
+})
+
 describe("integrationError", () => {
     it("turns 409 into INTEGRATION_NOT_CONNECTED", () => {
         expect(classifyError(integrationError(new HttpError(409, "Discord is turned off")))).toBe("INTEGRATION_NOT_CONNECTED")
