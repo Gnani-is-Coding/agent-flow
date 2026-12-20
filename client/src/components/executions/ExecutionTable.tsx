@@ -14,7 +14,11 @@ const timeFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric
 
 function duration(startedAt: string | null, finishedAt: string | null): string {
   if (!startedAt || !finishedAt) return "–";
-  return `${Math.round((Date.parse(finishedAt) - Date.parse(startedAt)) / MS_PER_SECOND)}s`;
+  const seconds = Math.round((Date.parse(finishedAt) - Date.parse(startedAt)) / MS_PER_SECOND);
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+  return `${Math.floor(seconds / 86_400)}d ${Math.floor((seconds % 86_400) / 3600)}h`;
 }
 
 export function isRetryable(status: ExecutionStatus): boolean {

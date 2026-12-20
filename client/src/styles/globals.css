@@ -23,3 +23,14 @@ body {
   color: var(--foreground);
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
+
+/* React Flow's light-dark() colors are compiled to these switches tied to the OS; tie them to the app theme */
+.react-flow {
+  --lightningcss-light: initial;
+  --lightningcss-dark: ;
+}
+
+.dark .react-flow {
+  --lightningcss-light: ;
+  --lightningcss-dark: initial;
+}

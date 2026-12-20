@@ -12,10 +12,15 @@ import {
 import api from "@/lib/api";
 import { getSocket } from "@/lib/socket";
 
+function errorMessageOf(error: unknown): string | null {
+  return typeof error === "object" && error !== null && "message" in error && typeof error.message === "string" ? error.message : null;
+}
+
 interface ExecutionTimeline {
   logs: ExecutionEventPayload[];
   status: ExecutionStatus | null;
   snapshot: WorkflowSnapshot | null;
+  runError: string | null;
   error: string | null;
 }
 
@@ -29,6 +34,7 @@ export function useExecutionTimeline(executionId: string): ExecutionTimeline {
   const [logs, setLogs] = useState<ExecutionEventPayload[]>([]);
   const [status, setStatus] = useState<ExecutionStatus | null>(null);
   const [snapshot, setSnapshot] = useState<WorkflowSnapshot | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,6 +55,7 @@ export function useExecutionTimeline(executionId: string): ExecutionTimeline {
         setError(null);
         setStatus(execution.data.data.execution.status);
         setSnapshot(execution.data.data.execution.snapshot);
+        setRunError(errorMessageOf(execution.data.data.execution.error));
         addLogs(timeline.data.data.logs);
       } catch {
         if (!cancelled) setError("Couldn't load this execution");
@@ -89,5 +96,5 @@ export function useExecutionTimeline(executionId: string): ExecutionTimeline {
     };
   }, [executionId]);
 
-  return { logs, status, snapshot, error };
+  return { logs, status, snapshot, runError, error };
 }

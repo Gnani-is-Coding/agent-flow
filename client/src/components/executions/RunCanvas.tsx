@@ -1,6 +1,6 @@
 import "@xyflow/react/dist/style.css";
-import { useMemo } from "react";
-import { Background, Controls, ReactFlow, type Edge } from "@xyflow/react";
+import { useEffect, useMemo } from "react";
+import { Background, Controls, ReactFlow, useNodesState, type Edge } from "@xyflow/react";
 import type { NodeRunInfo, WorkflowSnapshot } from "@agentflow/shared";
 import { runNodeTypes, type RunFlowNode } from "./RunNodeCard";
 
@@ -14,7 +14,7 @@ interface RunCanvasProps {
 }
 
 export function RunCanvas({ snapshot, states, selectedNodeId, onSelect }: RunCanvasProps) {
-  const nodes = useMemo<RunFlowNode[]>(
+  const built = useMemo<RunFlowNode[]>(
     () =>
       snapshot.nodes.map((node) => ({
         id: node.id,
@@ -26,6 +26,12 @@ export function RunCanvas({ snapshot, states, selectedNodeId, onSelect }: RunCan
       })),
     [snapshot, states, selectedNodeId],
   );
+  const [nodes, setNodes, onNodesChange] = useNodesState<RunFlowNode>(built);
+
+  // keep React Flow's measured sizes: a node without them stays hidden
+  useEffect(() => {
+    setNodes((current) => built.map((node) => ({ ...current.find((old) => old.id === node.id), ...node })));
+  }, [built, setNodes]);
 
   const edges = useMemo<Edge[]>(
     () =>
@@ -42,6 +48,7 @@ export function RunCanvas({ snapshot, states, selectedNodeId, onSelect }: RunCan
     <div className="h-80 overflow-hidden rounded-2xl border border-neutral-200 bg-white md:h-[28rem] dark:border-neutral-800 dark:bg-neutral-900">
       <ReactFlow
         nodes={nodes}
+        onNodesChange={onNodesChange}
         edges={edges}
         nodeTypes={runNodeTypes}
         nodesDraggable={false}
@@ -49,6 +56,7 @@ export function RunCanvas({ snapshot, states, selectedNodeId, onSelect }: RunCan
         elementsSelectable
         onNodeClick={(_, node) => onSelect(node.id)}
         fitView
+        fitViewOptions={{ maxZoom: 1 }}
       >
         <Background />
         <Controls showInteractive={false} />

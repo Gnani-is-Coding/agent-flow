@@ -14,7 +14,7 @@ const RETRYABLE_STATUSES = ["FAILED", "CANCELLED"];
 
 function ExecutionContent({ executionId }: { executionId: string }) {
   const router = useRouter();
-  const { logs, status, snapshot, error } = useExecutionTimeline(executionId);
+  const { logs, status, snapshot, runError, error } = useExecutionTimeline(executionId);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
@@ -55,6 +55,7 @@ function ExecutionContent({ executionId }: { executionId: string }) {
         )}
       </div>
       {retryError && <FormError message={retryError} />}
+      {runError && status === "FAILED" && <FormError message={runError} />}
       {error ? (
         <FormError message={error} />
       ) : (
