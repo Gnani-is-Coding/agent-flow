@@ -19,6 +19,7 @@ interface Failure {
 
 const EngineState = Annotation.Root({
     executionId: Annotation<string>,
+    userId: Annotation<string>,
     order: Annotation<WorkflowNode[]>,
     index: Annotation<number>,
     input: Annotation<Prisma.JsonValue>,
@@ -51,7 +52,7 @@ export async function runWithGraph(executionId: string, deps: OrchestratorDeps):
         await prisma.execution.update({ where: { id: state.executionId }, data: { currentNodeId: node.id } })
         try {
             validate(node)
-            const output = await execute(node, state.input, deps.handlers)
+            const output = await execute(node, state.input, { userId: state.userId }, deps.handlers)
             await record(state.executionId, "EXECUTION", { nodeId: node.id, eventType: "NODE_COMPLETED", message: `${node.data.label} done`, metadata: output })
             return { input: output, index: state.index + 1, attempt: 0, failure: null }
         } catch (e: unknown) {
@@ -109,5 +110,5 @@ export async function runWithGraph(executionId: string, deps: OrchestratorDeps):
         .addEdge("finish", END)
         .compile()
 
-    await graph.invoke({ executionId, index: 0, input: null, attempt: 0, failure: null, halted: false }, { recursionLimit: MAX_GRAPH_STEPS })
+    await graph.invoke({ executionId, userId: "", index: 0, input: null, attempt: 0, failure: null, halted: false }, { recursionLimit: MAX_GRAPH_STEPS })
 }

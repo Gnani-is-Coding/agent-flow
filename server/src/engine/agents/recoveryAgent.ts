@@ -1,4 +1,4 @@
-export type ErrorKind = "MISSING_FIELDS" | "API_FAILURE" | "AUTH_EXPIRED" | "RATE_LIMIT" | "TRANSIENT"
+export type ErrorKind = "MISSING_FIELDS" | "API_FAILURE" | "AUTH_EXPIRED" | "RATE_LIMIT" | "TRANSIENT" | "INTEGRATION_NOT_CONNECTED"
 
 export class AgentError extends Error {
     readonly kind: ErrorKind

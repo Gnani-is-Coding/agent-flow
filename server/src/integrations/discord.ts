@@ -6,6 +6,7 @@ import type { ConnectionTokens, DecryptedConnection, Integration } from "./types
 export const DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
 export const DISCORD_TOKEN_URL = "https://discord.com/api/oauth2/token"
 export const DISCORD_SCOPE = "webhook.incoming"
+export const DISCORD_MAX_MESSAGE_LENGTH = 2000
 
 const tokenResponseSchema = z.object({
     access_token: z.string(),
@@ -74,6 +75,7 @@ async function send({ webhookUrl }: DecryptedConnection, message: string): Promi
         body: JSON.stringify({ content: message, allowed_mentions: { parse: [] } }),
     })
     if (response.status === 404) throw new HttpError(409, "The Discord webhook was deleted, reconnect Discord")
+    if (response.status === 429) throw new HttpError(429, "Discord is rate limiting us, try again shortly")
     if (!response.ok) throw new HttpError(502, `Discord didn't accept the message (status ${response.status})`)
 }
 

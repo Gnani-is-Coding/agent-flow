@@ -43,7 +43,7 @@ export function WorkflowToolbar({ source, nodeCount, saving, disabled, onRegener
         </div>
       </div>
       <p className="text-xs text-neutral-500 dark:text-neutral-400">
-        Node settings such as the Discord webhook URL are filled in the editor.
+        Node settings are filled in the editor. Connect Discord on the Integrations page.
         {source === "rules" && " Add AI keys on the server for smarter results."}
       </p>
     </div>
