@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { EXECUTION_EVENTS, type WorkflowNode } from "@agentflow/shared"
 import { execute, type HandlerMap } from "../../engine/agents/executionAgent.js"
 import { levelFor } from "../../engine/agents/monitoringAgent.js"
-import { AgentError, BASE_DELAY_MS, MAX_RETRIES, decide } from "../../engine/agents/recoveryAgent.js"
+import { AgentError, BASE_DELAY_MS, MAX_RETRIES, classifyError, decide } from "../../engine/agents/recoveryAgent.js"
 import { missingFields, validate } from "../../engine/agents/validationAgent.js"
 import { handlers } from "../../engine/handlers.js"
 
@@ -38,6 +38,18 @@ describe("execution agent", () => {
 })
 
 describe("recovery agent", () => {
+    it("treats a thrown non-object as API_FAILURE", () => {
+        expect(classifyError("boom")).toBe("API_FAILURE")
+    })
+
+    it("retries a dropped connection as TRANSIENT", () => {
+        expect(classifyError({ code: "ECONNRESET" })).toBe("TRANSIENT")
+    })
+
+    it("stops on bad input (400) as MISSING_FIELDS", () => {
+        expect(classifyError({ status: 400 })).toBe("MISSING_FIELDS")
+    })
+
     it("escalates non-retryable errors immediately", () => {
         expect(decide("AUTH_EXPIRED", 0)).toEqual({ action: "escalate" })
         expect(decide("MISSING_FIELDS", 0)).toEqual({ action: "escalate" })

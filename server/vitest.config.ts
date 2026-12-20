@@ -14,6 +14,6 @@ export default defineConfig({
             DISCORD_REDIRECT_URI: "http://localhost:3000/api/v1/integrations/discord/callback",
         },
         fileParallelism: false,
-        coverage: { reporter: ["text"], include: ["src/**/*.ts"], exclude: ["src/generated/**", "src/scripts/**", "src/index.ts"] },
+        coverage: { reporter: ["text"], include: ["src/**/*.ts"], exclude: ["src/generated/**", "src/scripts/**", "src/toys/**", "src/index.ts"] },
     },
 })
