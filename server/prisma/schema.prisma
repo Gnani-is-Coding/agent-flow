@@ -159,6 +159,9 @@ model ToolConnection {
   refreshToken String?
   expiresAt    DateTime?
   scope        String?
+  webhookUrl   String?
+  details      Json?
+  enabled      Boolean      @default(true)
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 

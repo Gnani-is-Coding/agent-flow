@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { isAxiosError } from "axios";
 import api from "@/lib/api";
 
-type ReqType = "get" | "post" | "put" | "delete";
+type ReqType = "get" | "post" | "put" | "patch" | "delete";
 
 interface ApiState<T> {
     data: T | null;

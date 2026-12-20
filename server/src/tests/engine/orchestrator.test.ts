@@ -77,3 +77,14 @@ describe.each<Engine>(["langgraph", "hand-rolled"])("orchestrator on %s", (engin
         expect(events).not.toContain("NODE_RETRYING")
     })
 })
+
+describe("a Discord node without a Discord connection", () => {
+    it.each<Engine>(["langgraph", "hand-rolled"])("fails at once with INTEGRATION_NOT_CONNECTED (%s)", async (engine) => {
+        const id = await runWith(engine, handlers.discordMessage)
+        const execution = await prisma.execution.findUniqueOrThrow({ where: { id } })
+
+        expect(execution.status).toBe("FAILED")
+        expect(execution.error).toMatchObject({ kind: "INTEGRATION_NOT_CONNECTED", message: "Discord isn't connected" })
+        expect((await timeline(id)).map((log) => log.eventType)).not.toContain("NODE_RETRYING")
+    })
+})

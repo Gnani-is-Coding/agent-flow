@@ -11,10 +11,17 @@ const envSchema = z.object({
     DATABASE_URL: z.url(),
     REDIS_URL: optionalText,
     JWT_SECRET: z.string().min(32, "must be at least 32 characters"),
+    CREDENTIAL_ENCRYPTION_KEY: z
+        .string()
+        .transform((value) => Buffer.from(value, "base64"))
+        .refine((key) => key.length === 32, "must be 32 bytes in base64 (openssl rand -base64 32)"),
     ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(15),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
     AUTH_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+    DISCORD_CLIENT_ID: optionalText,
+    DISCORD_CLIENT_SECRET: optionalText,
+    DISCORD_REDIRECT_URI: optionalText,
     hostname: z.string(),
     OPENROUTER_API_KEY: optionalText,
     OPENROUTER_MODEL: optionalText,

@@ -6,7 +6,7 @@ import { record } from "./agents/monitoringAgent.js"
 import { plan } from "./agents/plannerAgent.js"
 import { classifyError, decide } from "./agents/recoveryAgent.js"
 import { validate } from "./agents/validationAgent.js"
-import { handlers, type NodeOutput } from "./handlers.js"
+import { handlers, type NodeContext, type NodeOutput } from "./handlers.js"
 import { moveStatus } from "./transitions.js"
 
 export type Engine = "langgraph" | "hand-rolled"
@@ -19,6 +19,7 @@ export interface OrchestratorDeps {
 }
 
 export interface StartingPoint {
+    userId: string
     order: WorkflowNode[]
     index: number
     input: Prisma.JsonValue
@@ -53,11 +54,11 @@ export const stopped = (executionId: string, node: WorkflowNode): Promise<void> 
 
 // returns null when the run ended (escalated, paused or cancelled) and the orchestrator must stop
 // Executes single Node only.
-async function runNode(executionId: string, node: WorkflowNode, input: Prisma.JsonValue, deps: OrchestratorDeps): Promise<NodeOutput | null> {
+async function runNode(executionId: string, node: WorkflowNode, input: Prisma.JsonValue, context: NodeContext, deps: OrchestratorDeps): Promise<NodeOutput | null> {
     for (let attempt = 0; ; attempt++) {
         try {
             validate(node)
-            const output = await execute(node, input, deps.handlers)
+            const output = await execute(node, input, context, deps.handlers)
             await record(executionId, "EXECUTION", { nodeId: node.id, eventType: "NODE_COMPLETED", message: `${node.data.label} done`, metadata: output })
             return output
         } catch (e: unknown) {
@@ -83,7 +84,7 @@ async function runNode(executionId: string, node: WorkflowNode, input: Prisma.Js
 }
 
 export async function startRun(executionId: string, engine: Engine): Promise<StartingPoint> {
-    const execution = await prisma.execution.findUniqueOrThrow({ where: { id: executionId } })
+    const execution = await prisma.execution.findUniqueOrThrow({ where: { id: executionId }, include: { workflow: { select: { userId: true } } } })
     const { nodes, edges } = snapshotSchema.parse(execution.snapshot)
     const { order, confidence } = plan(nodes, edges)
 
@@ -99,18 +100,18 @@ export async function startRun(executionId: string, engine: Engine): Promise<Sta
     const index = firstPending === -1 ? order.length : firstPending
     const lastDone = order[index - 1]
 
-    return { order, index, input: lastDone ? (done.get(lastDone.id) ?? null) : execution.input }
+    return { userId: execution.workflow.userId, order, index, input: lastDone ? (done.get(lastDone.id) ?? null) : execution.input }
 }
 
 async function run(executionId: string, deps: OrchestratorDeps): Promise<void> {
-    const { order, index, input: firstInput } = await startRun(executionId, "hand-rolled")
+    const { userId, order, index, input: firstInput } = await startRun(executionId, "hand-rolled")
     let input = firstInput
 
     for (const node of order.slice(index)) {
         if (!(await isStillRunning(executionId))) return stopped(executionId, node)
 
         await prisma.execution.update({ where: { id: executionId }, data: { currentNodeId: node.id } })
-        const output = await runNode(executionId, node, input, deps)
+        const output = await runNode(executionId, node, input, { userId }, deps)
         if (output === null) return
         input = output
     }

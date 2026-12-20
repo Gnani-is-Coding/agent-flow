@@ -47,7 +47,6 @@ export const NODE_CATALOG = {
         label: "Discord message",
         description: "Post a message to a Discord channel",
         fields: [
-            { key: "webhookUrl", label: "Webhook URL", type: "url", required: true },
             { key: "message", label: "Message", type: "textarea", required: true },
         ],
     },

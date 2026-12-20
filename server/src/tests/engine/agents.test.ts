@@ -28,12 +28,12 @@ describe("validation agent", () => {
 })
 
 describe("execution agent", () => {
-    it("calls the handler for the node kind with its config and input", async () => {
+    it("calls the handler for the node kind with its config, input and run context", async () => {
         const httpRequest = vi.fn().mockResolvedValue({ ok: true })
         const handlerMap: HandlerMap = { ...handlers, httpRequest }
 
-        expect(await execute(httpNode({ url: "https://x" }), { a: 1 }, handlerMap)).toEqual({ ok: true })
-        expect(httpRequest).toHaveBeenCalledWith({ url: "https://x" }, { a: 1 })
+        expect(await execute(httpNode({ url: "https://x" }), { a: 1 }, { userId: "u1" }, handlerMap)).toEqual({ ok: true })
+        expect(httpRequest).toHaveBeenCalledWith({ url: "https://x" }, { a: 1 }, { userId: "u1" })
     })
 })
 
