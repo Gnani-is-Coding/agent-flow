@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { env } from "../config/env.js"
 import { HttpError } from "../helpers/errorHelpers.js"
-import type { ConnectionTokens, Integration } from "./types.js"
+import type { ConnectionTokens, DecryptedConnection, Integration } from "./types.js"
 
 export const DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
 export const DISCORD_TOKEN_URL = "https://discord.com/api/oauth2/token"
@@ -65,6 +65,18 @@ async function exchangeCode(code: string): Promise<ConnectionTokens> {
     }
 }
 
+async function send({ webhookUrl }: DecryptedConnection, message: string): Promise<void> {
+    if (!webhookUrl) throw new HttpError(409, "Discord has no webhook, reconnect Discord")
+    const response = await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // workflow text must never ping @everyone or roles
+        body: JSON.stringify({ content: message, allowed_mentions: { parse: [] } }),
+    })
+    if (response.status === 404) throw new HttpError(409, "The Discord webhook was deleted, reconnect Discord")
+    if (!response.ok) throw new HttpError(502, `Discord didn't accept the message (status ${response.status})`)
+}
+
 async function disconnect({ webhookUrl }: { webhookUrl?: string }): Promise<void> {
     if (!webhookUrl) return
     const response = await fetch(webhookUrl, { method: "DELETE" })
@@ -72,4 +84,4 @@ async function disconnect({ webhookUrl }: { webhookUrl?: string }): Promise<void
     if (!response.ok && response.status !== 404) throw new HttpError(502, "Couldn't remove the webhook from Discord, try again")
 }
 
-export const discord: Integration = { provider: "DISCORD", authorizeUrl, exchangeCode, disconnect }
+export const discord: Integration = { provider: "DISCORD", name: "Discord", authorizeUrl, exchangeCode, send, disconnect }

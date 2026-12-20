@@ -11,6 +11,7 @@ import { AUTH_BASE_PATH } from "./helpers/authCookies.js";
 import WorkflowRouter, { WORKFLOWS_BASE_PATH } from "./routes/workflow.routes.js";
 import ExecutionRouter, { EXECUTIONS_BASE_PATH } from "./routes/execution.routes.js";
 import NotificationRouter, { NOTIFICATIONS_BASE_PATH } from "./routes/notification.routes.js";
+import IntegrationRouter, { INTEGRATIONS_BASE_PATH } from "./routes/integration.routes.js";
 
 const app = express()
 
@@ -44,6 +45,7 @@ app.use(AUTH_BASE_PATH, AuthRouter)
 app.use(WORKFLOWS_BASE_PATH, WorkflowRouter)
 app.use(EXECUTIONS_BASE_PATH, ExecutionRouter)
 app.use(NOTIFICATIONS_BASE_PATH, NotificationRouter)
+app.use(INTEGRATIONS_BASE_PATH, IntegrationRouter)
 
 app.get("/api/health-check", (_, res) => {
     return res.status(200).send({ message: "Healthy", env: env.ENV })
