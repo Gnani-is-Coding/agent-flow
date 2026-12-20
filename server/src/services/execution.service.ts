@@ -5,7 +5,7 @@ import { HttpError } from "../helpers/errorHelpers.js"
 import { validateGraph } from "../helpers/validateGraph.js"
 import { runExecution } from "../engine/runExecution.js"
 import { moveStatus } from "../engine/transitions.js"
-import { snapshotSchema } from "@agentflow/shared"
+import { executeWorkflowSchema, snapshotSchema } from "@agentflow/shared"
 import type { Execution, ExecutionLog } from "../generated/prisma/client.js"
 import { createExecutionQueue } from "../queue/executionQueue.js"
 import { workflow } from "./workflow.service.js"
@@ -13,6 +13,8 @@ import { workflow } from "./workflow.service.js"
 const NOT_FOUND = "Execution not found"
 
 const QUEUE_DOWN = "Runs can't be started right now, try again shortly"
+export const LOST_IN_RESTART = "The server restarted during this run, retry it"
+const UNFINISHED: ExecutionStatus[] = ["PENDING", "RUNNING", "RETRYING"]
 
 const queue = createExecutionQueue({ redisUrl: env.REDIS_URL, run: (id) => runExecution(id) })
 
@@ -38,6 +40,25 @@ async function start(userId: string, workflowId: string, { input }: ExecuteWorkf
     ])
     await enqueueOrUndo(execution.id, () => moveStatus(execution.id, "CANCELLED", { error: { message: QUEUE_DOWN }, finishedAt: new Date() }))
     return execution
+}
+
+// a rerun of the workflow's current version, so fixes made in the editor apply
+async function retry(userId: string, id: string): Promise<Execution> {
+    const { workflowId, input } = await getById(userId, id)
+    return start(userId, workflowId, executeWorkflowSchema.parse({ input: input ?? undefined }))
+}
+
+// on boot: an unfinished run with no job behind it would stay RUNNING forever
+async function failLostRuns(): Promise<number> {
+    const [unfinished, queued] = await Promise.all([
+        prisma.execution.findMany({ where: { status: { in: UNFINISHED } }, select: { id: true } }),
+        queue.queuedExecutionIds(),
+    ])
+    const lost = unfinished.filter(({ id }) => !queued.has(id))
+    const results = await Promise.all(
+        lost.map(({ id }) => moveStatus(id, "FAILED", { error: { message: LOST_IN_RESTART }, currentNodeId: null, finishedAt: new Date() })),
+    )
+    return results.filter(Boolean).length
 }
 
 type ListedExecution = Execution & { workflow: { name: string } }
@@ -92,4 +113,6 @@ export const execution = {
     pause,
     resume,
     cancel,
+    retry,
+    failLostRuns,
 }

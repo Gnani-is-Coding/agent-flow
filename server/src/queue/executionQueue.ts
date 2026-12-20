@@ -6,6 +6,8 @@ export type RunExecution = (executionId: string) => Promise<void>
 
 export interface ExecutionQueue {
     enqueue: (executionId: string) => Promise<void>
+    // runs that still have a job waiting or running, so a restart can tell which runs were lost
+    queuedExecutionIds: () => Promise<Set<string>>
     close: () => Promise<void>
 }
 
@@ -28,6 +30,8 @@ function inMemoryQueue(run: RunExecution): ExecutionQueue {
         enqueue: async (executionId) => {
             run(executionId).catch(warn(`Execution ${executionId} crashed`))
         },
+        // nothing in memory survives a restart
+        queuedExecutionIds: async () => new Set(),
         close: async () => { },
     }
 }
@@ -81,6 +85,10 @@ function redisQueue(redisUrl: string, name: string, run: RunExecution): Executio
                 //  4. The job finishes or fails for good.The marker is cleared, and the next add creates a fresh job.
 
             })
+        },
+        queuedExecutionIds: async () => {
+            const jobs = await queue.getJobs(["active", "waiting", "delayed", "prioritized", "waiting-children"])
+            return new Set(jobs.map((job) => job.data.executionId))
         },
         close: async () => {
             await worker.close()

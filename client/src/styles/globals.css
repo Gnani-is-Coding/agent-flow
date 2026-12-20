@@ -1,8 +1,14 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
 }
 
 @theme inline {
@@ -12,15 +18,19 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+/* React Flow's light-dark() colors are compiled to these switches tied to the OS; tie them to the app theme */
+.react-flow {
+  --lightningcss-light: initial;
+  --lightningcss-dark: ;
+}
+
+.dark .react-flow {
+  --lightningcss-light: ;
+  --lightningcss-dark: initial;
 }

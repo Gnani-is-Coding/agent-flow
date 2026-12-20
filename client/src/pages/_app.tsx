@@ -23,6 +23,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/store/authStore";
 import Router, { useRouter } from "next/router";
 import { ROUTES } from "@/lib/routes";
+import { applyTheme, followSystemTheme, readTheme } from "@/lib/theme";
 
 export default function App({ Component, pageProps }: AppProps) {
   const user = useAuth((s) => s.user);
@@ -35,12 +36,17 @@ export default function App({ Component, pageProps }: AppProps) {
   }, []);
 
   useEffect(() => {
-    const isPublic = [ROUTES.login, ROUTES.register].some((route) => redirectURL.startsWith(route));
+    applyTheme(readTheme());
+    return followSystemTheme();
+  }, []);
+
+  useEffect(() => {
+    const isPublic = router.pathname === ROUTES.home || [ROUTES.login, ROUTES.register].some((route) => redirectURL.startsWith(route));
     // asPath is the "[id]" template until isReady
     if (router.isReady && hydrated && !user && !isPublic) {
       void Router.replace(`${ROUTES.login}?redirect=${encodeURIComponent(redirectURL)}`);
     }
-  }, [router.isReady, hydrated, user, redirectURL]);
+  }, [router.isReady, router.pathname, hydrated, user, redirectURL]);
 
   return <Component {...pageProps} />;
 }

@@ -66,6 +66,12 @@ export interface ExecutionRecord {
     finishedAt: string | null
 }
 
+export interface ExecutionDetail extends ExecutionRecord {
+    snapshot: WorkflowSnapshot
+    error: unknown
+    currentNodeId: string | null
+}
+
 export interface ExecutionListItem extends ExecutionRecord {
     workflow: { name: string }
 }

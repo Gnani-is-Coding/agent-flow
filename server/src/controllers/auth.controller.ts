@@ -32,7 +32,12 @@ function logout(_req: Request, res: Response): void {
     clearAuthCookies(res).status(204).end()
 }
 
+function systemStatus(_req: Request, res: Response): void {
+    res.status(200).send({ success: true, data: Services.system.status() })
+}
+
 export const AuthController = {
+    systemStatus,
     register,
     login,
     me,

@@ -6,7 +6,7 @@ import { notification } from "../services/notification.service.js"
 
 // allowed to move to RUNNING (PENDING, RETRYING,PAUSED)
 const ALLOWED_MOVES: Record<ExecutionStatus, readonly ExecutionStatus[]> = {
-    PENDING: ["RUNNING", "CANCELLED"],
+    PENDING: ["RUNNING", "FAILED", "CANCELLED"],
     RUNNING: ["COMPLETED", "FAILED", "RETRYING", "PAUSED", "CANCELLED"],
     RETRYING: ["RUNNING", "FAILED", "CANCELLED"],
     PAUSED: ["RUNNING", "CANCELLED"],

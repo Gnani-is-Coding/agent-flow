@@ -4,9 +4,12 @@ import { AppShell } from "@/components/AppShell";
 import { AuthGuard } from "@/components/AuthGuard";
 import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
+import { SkeletonRows } from "@/components/Skeleton";
 import { IntegrationCard } from "@/components/integrations/IntegrationCard";
 import { useIntegrations } from "@/hooks/useIntegrations";
 import { ROUTES } from "@/lib/routes";
+
+const INTEGRATION_ROWS = 3;
 
 const SUCCESS_BOX =
   "rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300";
@@ -47,9 +50,9 @@ function IntegrationsContent() {
 
   if (!items) {
     return (
-      <p role="status" className="text-sm text-neutral-500 dark:text-neutral-400">
-        Loading…
-      </p>
+      <div className="max-w-2xl">
+        <SkeletonRows rows={INTEGRATION_ROWS} />
+      </div>
     );
   }
 
