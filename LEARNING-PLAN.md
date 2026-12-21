@@ -429,6 +429,30 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 
 ---
 
+<details>
+<summary><b>M16 — Close the spec gaps</b></summary>
+
+Found by checking `projects-specs.md` against the code on 2026-12-21. Intended differences (Postgres, Discord-only v1, Zod) are left out.
+
+**Build** (in suggested order)
+- [ ] **Make the LLM prompt step call a real AI** — `server/src/engine/handlers.ts` `llmPrompt` returns `Mock reply to: <prompt>`, a placeholder from M8. Reuse `PROVIDERS` from `services/generation/providers.ts` (OpenRouter first, Gemini fallback); with no key configured, fail with a clear error instead of faking a reply. Doable now.
+- [ ] **Make the HTTP request step call the URL** — `httpRequest` returns `{ mock: true }`. Use `fetch` with a timeout, size limit and a block on private/internal addresses (SSRF). Doable now.
+- [ ] **Make the Condition step actually decide** — `condition` always passes. Use a small safe expression evaluator (no `eval`), and skip the branch that fails. Doable now.
+- [ ] **Let Webhook and Schedule triggers start runs** — no webhook endpoint and no timed jobs exist, so only Manual trigger works. Webhook: a public `POST /api/v1/hooks/:workflowId/:secret` route. Schedule: BullMQ job schedulers (cron) when the workflow is ACTIVE. Doable now; the schedule part needs Redis.
+- [ ] **Add the AI activity feed to the dashboard** — spec wants an AI activity panel with live execution events; the dashboard only has metric cards and the workflow list. Read recent ExecutionLog rows and add live socket events. Doable now.
+- [ ] **Save old versions of a workflow** — `versionHistory` column exists but is never written; saving only bumps `version`. Push the previous graph on each save and show it in the editor. Doable now.
+- [ ] **Let the agents remember across runs** — `AgentMemory` table is never used. Example: recovery agent stores which errors keep failing per workflow and escalates sooner. Doable, but decide what is worth remembering first.
+- [ ] **Give the admin role real powers** — `requireRole` exists but no route uses it. Example: admin-only system status or user list. Doable now.
+- [ ] **Sort the executions list** — workflows list sorts, executions only filters. Add `sort`/`order` to `listExecutionsQuerySchema`. Doable now, small.
+- [ ] **Cover email and sheet prompts in the no-AI builder** — rule-based builder handles invoices and Discord, not "send email" or "sheet append". Needs the Gmail and Sheets steps, so it waits for v2 integrations.
+- [ ] **Finish the settings page** — notification preferences and credential management (deferred in M14). Doable now.
+
+**Done when:** a generated workflow with an LLM step, an HTTP step and a condition runs for real, and a webhook call starts a run.
+
+</details>
+
+---
+
 ## Progress
 
 | Milestone | Status |
@@ -449,6 +473,6 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M13 Integrations | done |
 | M14 Pages + polish | done |
 | M15 Ship | done |
+| M16 Spec gaps | ☐ |
 
 
-- add one GIF, demonstrating the working of this project in repo.
