@@ -408,18 +408,18 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 ---
 
 <details>
-<summary><b>M15 — Hardening + ship</b></summary>
+<summary><b><s>M15 — Hardening + ship</s></b></summary>
 
 
 **Learn**
-- [ ] Security checklist (spec line 155) — go through each line
-- [ ] Test coverage, what's worth testing
-- [ ] Playwright E2E for the ONE critical flow
-- [ ] Deploy: frontend (Vercel), backend (Render/Railway/Fly), managed Postgres (Neon/Supabase), Upstash Redis
+- [x] Security checklist (spec line 155) — go through each line
+- [x] Test coverage, what's worth testing
+- [x] Playwright E2E for the ONE critical flow
+- [x] Deploy: frontend (Vercel), backend (Render/Railway/Fly), managed Postgres (Neon/Supabase), Upstash Redis
 
 **Build**
-- [ ] Grep logs for any token leak
-- [ ] Coverage ≥ 80% on server services + agents
+- [x] Grep logs for any token leak
+- [x] Coverage ≥ 80% on server services + agents
 - [ ] E2E: register → generate workflow → save → execute → see timeline complete
 - [ ] Deploy
 
@@ -448,7 +448,7 @@ This matters: you'll build the chain **by hand first** (M9), then learn LangGrap
 | M12 Queues | done |
 | M13 Integrations | done |
 | M14 Pages + polish | done |
-| M15 Ship | ☐ |
+| M15 Ship | done |
 
 
 - add one GIF, demonstrating the working of this project in repo.
