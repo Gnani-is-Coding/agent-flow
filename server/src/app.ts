@@ -5,6 +5,7 @@ import morgan from "morgan";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import { errorHandler } from "./middlewares/GlobalErrorhandler.js";
+import { HttpError } from "./helpers/errorHelpers.js";
 import { redactUrl } from "./helpers/redactUrl.js";
 import { env } from "./config/env.js";
 import AuthRouter from "./routes/auth.routes.js";
@@ -23,7 +24,7 @@ const corsOptions: CorsOptions = {
         if (!origin || env.ALLOWED_ORIGINS.includes(origin)) {
             cb(null, true)
         } else {
-            cb(new Error(`${origin} is not allowed`))
+            cb(new HttpError(403, `Origin ${origin} is not allowed to call this API. Add it to ALLOWED_ORIGINS on the server.`))
         }
     },
     credentials: true,
