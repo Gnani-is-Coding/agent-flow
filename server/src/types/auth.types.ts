@@ -2,7 +2,7 @@ import { z } from "zod"
 import { Role } from "../generated/prisma/enums.js"
 import type { User } from "../generated/prisma/client.js"
 
-export const TOKEN_TYPES = ["access", "refresh"] as const
+export const TOKEN_TYPES = ["access", "refresh", "socket"] as const
 
 export const tokenPayloadSchema = z.object({
     id: z.string(),

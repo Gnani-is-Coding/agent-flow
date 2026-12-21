@@ -5,6 +5,7 @@ import morgan from "morgan";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import { errorHandler } from "./middlewares/GlobalErrorhandler.js";
+import { redactUrl } from "./helpers/redactUrl.js";
 import { env } from "./config/env.js";
 import AuthRouter from "./routes/auth.routes.js";
 import { AUTH_BASE_PATH } from "./helpers/authCookies.js";
@@ -35,6 +36,8 @@ app.use(helmet()) // Content Security Policy (CSP): Helps prevent Cross-Site Scr
 app.use(express.json())
 app.use(cookieParser())
 app.use(compression()) // helps in compressing text based(HTML, CSS, JSON, JS) payloads using Gzip.
+// the OAuth callback carries a one-time code in its query; keep it out of the logs
+morgan.token("url", (req: express.Request) => redactUrl(req.originalUrl))
 app.use(morgan(env.MORGAN_LOG_FORMAT)) //logging setup
 // can also use winston for logging.
 // A Worker to stream the logs to a Diagnostic Channel, and gets written into the path specificed.

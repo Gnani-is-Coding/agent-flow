@@ -19,12 +19,16 @@ let io: Server | null = null
 export const roomOf = (executionId: string): string => `execution:${executionId}`
 export const userRoomOf = (userId: string): string => `user:${userId}`
 
+// the client and server can live on different sites in prod, where the login cookie never reaches the socket,
+// so a short-lived socket token in the handshake comes first; the cookie still works when both share a site
 function authenticate(socket: AppSocket, next: (error?: Error) => void): void {
-    const token = parseCookie(socket.handshake.headers.cookie ?? "")[ACCESS_COOKIE]
-    if (!token) return next(new Error("Not authenticated"))
+    const handshakeToken: unknown = socket.handshake.auth?.token
+    const socketToken = typeof handshakeToken === "string" ? handshakeToken : undefined
+    const cookieToken = parseCookie(socket.handshake.headers.cookie ?? "")[ACCESS_COOKIE]
+    if (!socketToken && !cookieToken) return next(new Error("Not authenticated"))
 
     try {
-        socket.data.user = verifyToken(token, "access")
+        socket.data.user = socketToken ? verifyToken(socketToken, "socket") : verifyToken(cookieToken ?? "", "access")
         next()
     } catch (e: unknown) {
         next(e instanceof Error ? e : new Error("Not authenticated"))

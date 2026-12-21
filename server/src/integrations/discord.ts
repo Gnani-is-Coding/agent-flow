@@ -76,6 +76,8 @@ async function send({ webhookUrl }: DecryptedConnection, message: string): Promi
     })
     if (response.status === 404) throw new HttpError(409, "The Discord webhook was deleted, reconnect Discord")
     if (response.status === 429) throw new HttpError(429, "Discord is rate limiting us, try again shortly")
+    // a revoked or regenerated webhook token: retrying can't fix it, the user must reconnect
+    if (response.status === 401 || response.status === 403) throw new HttpError(401, "Discord rejected the webhook, reconnect Discord")
     if (!response.ok) throw new HttpError(502, `Discord didn't accept the message (status ${response.status})`)
 }
 

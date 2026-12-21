@@ -5,10 +5,13 @@ import { tokenPayloadSchema, type AuthUser, type TokenType } from "../types/auth
 
 const SECONDS_PER_MINUTE = 60
 const SECONDS_PER_DAY = 86_400
+// only has to survive one socket handshake; the client asks for a new one on every connect
+const SOCKET_TOKEN_TTL_SECONDS = 60
 
 export const TOKEN_TTL_SECONDS: Record<TokenType, number> = {
     access: env.ACCESS_TOKEN_TTL_MINUTES * SECONDS_PER_MINUTE,
     refresh: env.REFRESH_TOKEN_TTL_DAYS * SECONDS_PER_DAY,
+    socket: SOCKET_TOKEN_TTL_SECONDS,
 }
 
 export function signToken({ id, role }: AuthUser, type: TokenType): string {

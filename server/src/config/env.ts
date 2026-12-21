@@ -22,7 +22,6 @@ const envSchema = z.object({
     DISCORD_CLIENT_ID: optionalText,
     DISCORD_CLIENT_SECRET: optionalText,
     DISCORD_REDIRECT_URI: optionalText,
-    hostname: z.string(),
     OPENROUTER_API_KEY: optionalText,
     OPENROUTER_MODEL: optionalText,
     GEMINI_API_KEY: optionalText,

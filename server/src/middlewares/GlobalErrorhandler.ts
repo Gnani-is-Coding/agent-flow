@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express"
+import { redactUrl } from "../helpers/redactUrl.js"
 
 const INTERNAL_ERROR = 500
 
@@ -14,7 +15,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
     if (res.headersSent) return next(err) // let the express default handler close the connection.
 
     const status = getStatus(err)
-    console.error(`[${req.method} ${req.originalUrl}]`, err)
+    console.error(`[${req.method} ${redactUrl(req.originalUrl)}]`, err)
 
     const message = status < INTERNAL_ERROR && err instanceof Error ? err.message : "Something went wrong, try again"
     res.status(status).send({ success: false, message })

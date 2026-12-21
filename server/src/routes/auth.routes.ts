@@ -15,6 +15,8 @@ AuthRouter.get("/me", auth, Controllers.AuthController.me)
 
 AuthRouter.get("/system-status", auth, Controllers.AuthController.systemStatus)
 
+AuthRouter.post("/socket-token", auth, Controllers.AuthController.socketToken)
+
 AuthRouter.post("/rotate", Controllers.AuthController.rotate)
 
 AuthRouter.post("/logout", Controllers.AuthController.logout)

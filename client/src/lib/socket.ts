@@ -1,4 +1,5 @@
 import { io, type Socket } from "socket.io-client";
+import type { ApiSuccess } from "@agentflow/shared";
 import api from "./api";
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? "http://localhost:3010";
@@ -18,10 +19,19 @@ async function refreshAndReconnect(current: Socket): Promise<void> {
   }
 }
 
+// runs before every connect and reconnect: the login cookie can't reach a socket server on another site,
+// so a fresh short-lived token is fetched same-origin (the api client refreshes the login if it expired)
+function sendSocketToken(send: (data: { token?: string }) => void): void {
+  api
+    .post<ApiSuccess<{ token: string }>>("/auth/socket-token")
+    .then((res) => send({ token: res.data.data.token }))
+    .catch(() => send({}));
+}
+
 export function getSocket(): Socket {
   if (socket) return socket;
 
-  const created = io(SOCKET_URL, { withCredentials: true });
+  const created = io(SOCKET_URL, { withCredentials: true, auth: sendSocketToken });
   created.on("connect", () => {
     refreshedSinceConnect = false;
   });

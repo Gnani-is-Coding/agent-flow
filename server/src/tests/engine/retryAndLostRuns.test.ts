@@ -87,3 +87,16 @@ describe("GET /auth/system-status", () => {
         expect((await request(app).get("/api/v1/auth/system-status")).status).toBe(401)
     })
 })
+
+describe("POST /auth/socket-token", () => {
+    it("gives a logged-in user a short-lived socket token that can't be used as a login", async () => {
+        const res = await request(app).post("/api/v1/auth/socket-token").set("Cookie", ownerCookie)
+        expect(res.status).toBe(200)
+        const asLogin = await request(app).get("/api/v1/auth/me").set("Cookie", `accessToken=${res.body.data.token}`)
+        expect(asLogin.status).toBe(401)
+    })
+
+    it("needs login", async () => {
+        expect((await request(app).post("/api/v1/auth/socket-token")).status).toBe(401)
+    })
+})
